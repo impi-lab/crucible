@@ -191,7 +191,7 @@ class ToolPart(SettingsPart):
 
     # -- the model proxy and MCP ---------------------------------------------------
 
-    # The model proxy (docs/connections.md "A model on the person's account"):
+    # The model proxy, for a model on the person's own account:
     # a conversation entitled to a model on a person's connected account calls
     # it through the tool server, which signs the call with the account. Off =
     # such a model is refused. Where each connections provider's accounts are
@@ -221,14 +221,14 @@ class ToolPart(SettingsPart):
 
     @property
     def resolved_mcp_path(self) -> Path:
-        """The MCP servers the deployment declares (``docs/mcp.md``): ``_mcp``
+        """The MCP servers the deployment declares: ``_mcp``
         beside the agents, one YAML and one snapshot per server."""
         return Path(self.agents_path or ".") / "_mcp"  # crucible.mcp.library.MCP_DIR
 
     def mcp_values(self) -> dict[str, str]:
         """What a ``${NAME}`` in an MCP server's entry is filled from: the
         engine's process environment, then the ``.env`` beside it — the same
-        two places every other secret setting is read from (``docs/mcp.md``)."""
+        two places every other secret setting is read from."""
         return {**self._dotenv, **os.environ}
 
     # -- widget callbacks ----------------------------------------------------------

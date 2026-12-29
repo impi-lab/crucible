@@ -9,7 +9,8 @@ report findings.
 ## Scope
 
 - Base: `$ARGUMENTS` if given, else the last release tag
-  (`git describe --tags --abbrev=0`).
+  (`git describe --tags --abbrev=0 --exclude 'v*[a-z]*'` — a pre-release is
+  not a base).
 - The change is `git diff <base>` — committed work since the base AND the
   working tree — plus untracked files (`git ls-files --others --exclude-standard`).
 - Read the rules first: `AGENTS.md` (sections *Development principles*,
@@ -60,7 +61,8 @@ For each item, look at the diff AND the code around it; cite `file:line`.
    under another name).
 3. **The library names no application, and stands by itself.** Nothing under
    `src` knows an application built on the library (`APPLICATIONS` in
-   `scripts/check_names.py` lists the ones built beside it) — including in
+   `scripts/check_names.py` lists the ones whose words are likeliest to leak
+   in) — including in
    messages it logs and advice it prints. A list of an application's settings
    or key families in the library is the same leak in data form. Nothing here
    — tests, scripts, docs' examples, `Makefile` — imports an application or

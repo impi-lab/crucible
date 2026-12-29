@@ -7,7 +7,8 @@ Run every review this repository has over one change, then hand back one
 report. Do not edit repository files.
 
 Base: `$ARGUMENTS` if given, else the last release tag
-(`git describe --tags --abbrev=0`). Pass the same base to every part.
+(`git describe --tags --abbrev=0 --exclude 'v*[a-z]*'` — a pre-release is
+  not a base). Pass the same base to every part.
 
 ## 1. Gate
 

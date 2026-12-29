@@ -5,8 +5,12 @@
 #
 # The version in pyproject.toml is the source of truth; the annotated tag
 # vX.Y.Z is what publishes it — pushed, it runs .github/workflows/publish.yml,
-# which checks the tag against the version, runs the checks and uploads
-# crucible-kit to PyPI. SemVer 0.x: MINOR = features/breaking, PATCH = fixes.
+# which checks that the tag is the version and sits on main, runs the checks
+# and uploads the files they built to PyPI as crucible-kit. A published version is never replaced, so
+# the script refuses whatever could put a tag where a release must not be: a
+# main that is not the remote's, a number below the current one, a
+# pre-release of a version already released. SemVer 0.x: MINOR =
+# features/breaking, PATCH = fixes.
 # A pre-release (0.80.0rc1) is given whole and leaves the changelog's
 # Unreleased section as it is: the notes are stamped by the release itself —
 # and on a pre-release, major, minor and patch all mean the release it was of
@@ -33,6 +37,13 @@ done
 [ -z "$(git status --porcelain)" ] || { echo "working tree is dirty" >&2; exit 1; }
 BRANCH=$(git rev-parse --abbrev-ref HEAD)
 [ "$BRANCH" = main ] || { echo "releases are cut from main (on: $BRANCH)" >&2; exit 1; }
+# The remote's main and tags, as they are now: a release is cut from exactly
+# what is there, and a tag somebody else pushed is seen before it is made twice.
+git fetch --quiet --tags origin main
+[ "$(git rev-parse HEAD)" = "$(git rev-parse refs/remotes/origin/main)" ] || {
+    echo "main is not origin's main — pull or push first, so the tag lands on what is published" >&2
+    exit 1
+}
 
 CURRENT=$(uv version --short)
 # The numbers of the release the current version is, or is a pre-release of.
@@ -52,8 +63,16 @@ case "$BUMP" in
        NEW=$BUMP ;;
 esac
 git rev-parse -q --verify "refs/tags/v$NEW" >/dev/null && { echo "tag v$NEW already exists" >&2; exit 1; }
+# The release a version is, or is a pre-release of.
+NEW_RELEASE=$(printf '%s' "$NEW" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
 PRERELEASE=0
-printf '%s' "$NEW" | grep -Eq '(a|b|rc)[0-9]+$' && PRERELEASE=1
+[ "$NEW" = "$NEW_RELEASE" ] || PRERELEASE=1
+LOWEST=$(printf '%s\n%s\n' "$MAJ.$MIN.$PAT" "$NEW_RELEASE" | sort -V | head -n 1)
+[ "$LOWEST" = "$MAJ.$MIN.$PAT" ] || { echo "$NEW is below the current version ($CURRENT)" >&2; exit 1; }
+if [ "$PRERELEASE" = 1 ] && git rev-parse -q --verify "refs/tags/v$NEW_RELEASE" >/dev/null; then
+    echo "v$NEW_RELEASE is released: $NEW would be a pre-release of a version already out" >&2
+    exit 1
+fi
 
 # Release notes gate: an Unreleased section must actually say something.
 NOTES=$(awk '/^## Unreleased/{f=1; next} /^## /{f=0} f' CHANGELOG.md \
@@ -65,17 +84,23 @@ if [ "$VERIFY" = 1 ]; then
     make test
 fi
 
+# From here files change: whatever stops the script before the commit puts
+# them back, so a failed run can simply be run again.
+STAMPED="CHANGELOG.md pyproject.toml uv.lock"
+# shellcheck disable=SC2086  # the list is a list: splitting is intended
+trap 'git checkout -- $STAMPED' ERR
+
 if [ "$PRERELEASE" = 0 ]; then
     python3 - "$NEW" "$(date +%Y-%m-%d)" <<'EOF'
 import sys
 version, date = sys.argv[1:3]
 path = "CHANGELOG.md"
-text = open(path).read()
+text = open(path, encoding="utf-8").read()
 marker, placeholder = "## Unreleased", "_Nothing yet._"
 head, _, rest = text.partition(marker)
 notes, section, older = rest.partition("\n## ")
 text = f"{head}{marker}\n\n{placeholder}\n\n## v{version} — {date}{notes}{section}{older}"
-open(path, "w").write(text)
+open(path, "w", encoding="utf-8").write(text)
 EOF
 fi
 
@@ -84,17 +109,20 @@ uv sync --all-extras --quiet
 REPORTED=$(uv run --no-sync python -c "import crucible; print(crucible.__version__)")
 if [ "$REPORTED" != "$NEW" ]; then
     echo "crucible reports version $REPORTED after stamping $NEW; aborting" >&2
-    git checkout -- CHANGELOG.md pyproject.toml uv.lock
-    exit 1
+    false
 fi
 
-git add CHANGELOG.md pyproject.toml uv.lock
+# shellcheck disable=SC2086
+git add $STAMPED
 git commit -m "release v$NEW"
+trap - ERR
 git tag -a "v$NEW" -m "crucible v$NEW"
 echo "tagged v$NEW"
+# --atomic: main and the tag go together or not at all. Without it a main the
+# remote refuses still leaves the tag pushed, and the tag is what publishes.
 if [ "$PUSH" = 1 ]; then
-    git push --follow-tags
+    git push --atomic origin main "v$NEW"
     echo "pushed — the publish workflow uploads crucible-kit $NEW to PyPI"
 else
-    echo "not pushed (--no-push); run: git push --follow-tags"
+    echo "not pushed (--no-push); run: git push --atomic origin main v$NEW"
 fi

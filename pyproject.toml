@@ -107,6 +107,11 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/crucible"]
 
+# The source distribution is the library with its tests, checks and pages;
+# what only this repository's hosting and its coding agents read stays out.
+[tool.hatch.build.targets.sdist]
+exclude = ["/.github", "/.claude", "/CLAUDE.md"]
+
 [dependency-groups]
 dev = [
     "pytest>=8.3",
@@ -625,7 +630,7 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "Text, comparison and server-port helpers are leaves — they import nothing of the workspace"
+name = "Text, comparison and server-port helpers are leaves — they import nothing else of the library"
 type = "forbidden"
 source_modules = ["crucible.answer_shape", "crucible.charts", "crucible.constant_time", "crucible.content_types", "crucible.markdown", "crucible.redaction", "crucible.tool_manifests", "crucible.history_budget", "crucible.server_port"]
 forbidden_modules = [

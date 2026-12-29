@@ -150,7 +150,7 @@ crucible also ships cohesive **wiring helpers** — `GatewayFactory`,
 `InteractionWiring`, `ToolWiring` — that assemble the common combinations from
 neutral config, so the app's composition root stays short. The app decides which
 concretes to build and how to gate each agent's tools. See
-[docs/building-an-app.md](docs/building-an-app.md) for the pattern and a
+[docs/building-an-app.md](https://github.com/impi-lab/crucible/blob/main/docs/building-an-app.md) for the pattern and a
 skeleton, and `impi/app.py` (`build_app`) for the full reference.
 
 ## Runtime-backend seam
@@ -165,26 +165,26 @@ app depends on the `AgentRuntime` port and names a driver in its root alone.
 
 ## Documentation
 
-The pages, indexed in [docs/README.md](docs/README.md):
+The pages, indexed in [docs/README.md](https://github.com/impi-lab/crucible/blob/main/docs/README.md):
 
-- [docs/architecture.md](docs/architecture.md) — the layers and their
+- [docs/architecture.md](https://github.com/impi-lab/crucible/blob/main/docs/architecture.md) — the layers and their
   boundaries, the runtimes, gateways, tools, interactivity, and the request
   flows end to end.
-- [docs/building-an-app.md](docs/building-an-app.md) — the composition
+- [docs/building-an-app.md](https://github.com/impi-lab/crucible/blob/main/docs/building-an-app.md) — the composition
   pattern for an application of your own: the wiring helpers, a minimal
   skeleton, notes from the field.
-- [docs/ws-gateway.md](docs/ws-gateway.md) — the WebSocket gateway for your
+- [docs/ws-gateway.md](https://github.com/impi-lab/crucible/blob/main/docs/ws-gateway.md) — the WebSocket gateway for your
   own client services: the frame protocol, the working folder, conversation
   isolation, a minimal client.
-- [docs/http-gateway.md](docs/http-gateway.md) — the request/turn HTTP API
+- [docs/http-gateway.md](https://github.com/impi-lab/crucible/blob/main/docs/http-gateway.md) — the request/turn HTTP API
   for programs that cannot hold a socket: turns, journals, busy, idempotent
   submits, cards.
-- [docs/mcp-gateway.md](docs/mcp-gateway.md) — the engine as an MCP server
+- [docs/mcp-gateway.md](https://github.com/impi-lab/crucible/blob/main/docs/mcp-gateway.md) — the engine as an MCP server
   for an agent on the outside: a person signs in and consents, the client's
   token, the application's tools, conversations by handle, tasks.
-- [docs/telemetry.md](docs/telemetry.md) — what the engine tells about
+- [docs/telemetry.md](https://github.com/impi-lab/crucible/blob/main/docs/telemetry.md) — what the engine tells about
   itself, as events; the `Telemetry` port and the OTLP trace exporter.
-- [docs/tool-trace.md](docs/tool-trace.md) — the progress message a turn
+- [docs/tool-trace.md](https://github.com/impi-lab/crucible/blob/main/docs/tool-trace.md) — the progress message a turn
   running tools shows, and the list of its calls afterwards.
 
 ## Testing an application
@@ -208,13 +208,13 @@ them out.
 `make install`, `make lint`, `make test` — and `make test-mongo`,
 `make test-postgres`, `make test-mysql` for the store on a real server; a
 push runs the same in GitHub Actions. The rules (layers, neutrality, names,
-tests) and how a release is cut are in [AGENTS.md](AGENTS.md); what changed
-in each release is in [CHANGELOG.md](CHANGELOG.md); how to report a
-vulnerability, in [SECURITY.md](SECURITY.md).
+tests) and how a release is cut are in [AGENTS.md](https://github.com/impi-lab/crucible/blob/main/AGENTS.md); what changed
+in each release is in [CHANGELOG.md](https://github.com/impi-lab/crucible/blob/main/CHANGELOG.md); how to report a
+vulnerability, in [SECURITY.md](https://github.com/impi-lab/crucible/blob/main/SECURITY.md).
 
 ## License
 
-[Mozilla Public License 2.0](LICENSE). An application built on the library —
+[Mozilla Public License 2.0](https://github.com/impi-lab/crucible/blob/main/LICENSE). An application built on the library —
 importing it, composing it, shipping it — is under whatever licence its
 authors choose; a change to the library's own files stays under the MPL when
 it is distributed.

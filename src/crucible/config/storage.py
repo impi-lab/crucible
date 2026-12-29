@@ -48,7 +48,7 @@ class StoragePart(SettingsPart):
     # what a deployment wants when the process should not own state it cannot
     # lose — several replicas, or a pod that can be rescheduled. Note what this does NOT externalise:
     # conversation memory is the runtime's own session files, so a stateless
-    # engine still needs those to live somewhere. See docs/storage.md.
+    # engine still needs those to live somewhere.
     store_backend: str = _SQLITE
     # DB_PATH is the name this had when SQLite was the only option; it still
     # works, so a deployment that set it keeps opening the same file.

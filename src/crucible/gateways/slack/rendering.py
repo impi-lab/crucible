@@ -71,7 +71,7 @@ _FIELD_ELEMENTS = {
     "tel": "plain_text_input",
     # Slack has no masked input. Plain text is the honest rendering: a form that
     # refused to open would be worse, and masking was never what keeps a value
-    # safe — see the note in docs/creating-agents.md.
+    # safe.
     "password": "plain_text_input",
     "number": "number_input",
     "email": "email_text_input",

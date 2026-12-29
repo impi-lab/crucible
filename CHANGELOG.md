@@ -18,9 +18,11 @@ so they tell of `impi` and `ward` too.
   with the tests, checks and pages that were kept beside it at the time.
   Nothing in the package changes — no name, setting or behaviour.
 - **A tag publishes.** `scripts/release.sh` stamps the version, the lock and
-  this changelog and tags; a tag `vX.Y.Z` pushed to `main` runs the checks and
-  uploads `crucible-kit` to PyPI through trusted publishing
-  (`.github/workflows/publish.yml`). A pre-release is given whole
+  this changelog, tags, and pushes `main` and the tag together or not at all;
+  a tag `vX.Y.Z` on a commit of `main` runs the checks and uploads the files
+  they built to PyPI as `crucible-kit`, through trusted publishing
+  (`.github/workflows/publish.yml`). A tag that is not the package's version,
+  or sits off `main`, publishes nothing. A pre-release is given whole
   (`scripts/release.sh 0.80.0rc1`), for an application to prove the version
   before it is cut.
 - **Every push is checked in GitHub Actions** (`.github/workflows/ci.yml`):

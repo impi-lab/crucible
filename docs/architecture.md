@@ -22,7 +22,8 @@ deployment: Landlock, or a gVisor sandbox per process
 (`RUNTIME_CONFINEMENT_MECHANISM`, [gvisor.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/gvisor.md)) — the same scope,
 turned into a different command line.
 
-Five packages, in a uv workspace:
+The library is one package. The reference application's repository holds the
+other four, in a uv workspace, with `crucible-kit` as a dependency:
 
 - **`crucible`** — the reusable runtime library (gateways, the `pi` driver, tools,
   interactivity, storage, and the neutral ports). Application-agnostic.
@@ -43,7 +44,7 @@ Five packages, in a uv workspace:
   image, and depending on the library would put the engine's whole dependency set
   in there with it. See [agent-containers.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/agent-containers.md).
 
-Secrets are the clearest case of the boundary this repository keeps: the engine
+Secrets are the clearest case of the boundary the reference application keeps: the engine
 holds no part of them. Not the broker, not a settings block, not a table in its
 database. It tells each agent one generic thing — its own name — and the tool
 works the rest out from the container's environment. The two applications import
@@ -314,7 +315,7 @@ runtime's. The library knows the words only at its settings boundary
      --system-prompt <profile>/SYSTEM.md        # the personality, in place of pi's own prompt
      --no-context-files                         # no AGENTS.md/CLAUDE.md read from the cwd or above
      --tools read,bash,...                      # the ONE allowlist (may be empty)
-     --no-mcp                                   # no MCP server joins in through the runtime (the engine is the client: docs/mcp.md)
+     --no-mcp                                   # no MCP server joins in through the runtime (the engine is the client)
      --no-skills [--skill <path> ...]           # only the agent's declared skills
      [--provider <p>] [--model <m>]
      [--append-system-prompt <gateway formatting rules>]

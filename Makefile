@@ -33,7 +33,7 @@ CONTAINER_RUNTIME ?= $(shell command -v podman >/dev/null 2>&1 && echo podman ||
 test-mongo:
 	@$(CONTAINER_RUNTIME) rm -f crucible-test-mongo >/dev/null 2>&1 || true
 	$(CONTAINER_RUNTIME) run -d --rm --name crucible-test-mongo \
-		-p $(MONGO_TEST_PORT):27017 docker.io/library/mongo:7
+		-p 127.0.0.1:$(MONGO_TEST_PORT):27017 docker.io/library/mongo:7
 	@for i in $$(seq 1 60); do \
 		$(CONTAINER_RUNTIME) exec crucible-test-mongo \
 			mongosh --quiet --eval 'db.runCommand({ping:1})' >/dev/null 2>&1 && break; \
@@ -64,7 +64,7 @@ test-postgres:
 	$(CONTAINER_RUNTIME) run -d --rm --name crucible-test-postgres -e POSTGRES_PASSWORD=test \
 		-p 127.0.0.1:$(POSTGRES_TEST_PORT):5432 docker.io/library/postgres:17-alpine
 	@for i in $$(seq 1 60); do \
-		$(CONTAINER_RUNTIME) exec crucible-test-postgres pg_isready -U postgres >/dev/null 2>&1 && break; \
+		$(CONTAINER_RUNTIME) exec crucible-test-postgres pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break; \
 		[ $$i = 60 ] && { echo "postgres did not come up"; \
 			$(CONTAINER_RUNTIME) rm -f crucible-test-postgres; exit 1; }; \
 		sleep 1; \

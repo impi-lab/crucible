@@ -336,7 +336,7 @@ class RuntimePart(SettingsPart):
         """Names (or globs) of the engine's own environment variables every
         runtime process inherits, beside the base set: RUNTIME_ENV plus every
         RUNTIME_ENV__<AXIS> key. The one family of keys that is not per agent
-        (docs/configuration.md): each piece of a deployment that puts a
+        (an application's reference of settings lists them): each piece of a deployment that puts a
         variable into the engine's environment for the agents' sake — a
         browser's address, a broker's — declares it under a key of its own,
         because compose overlays cannot merge one list. The environment

@@ -14,7 +14,8 @@ answer in somebody's chat.
 ## Scope
 
 - Base: `$ARGUMENTS` if given, else the last release tag
-  (`git describe --tags --abbrev=0`).
+  (`git describe --tags --abbrev=0 --exclude 'v*[a-z]*'` — a pre-release is
+  not a base).
 - The change is `git diff <base>` (commits since the base and the working tree)
   plus untracked files.
 - Rules: `AGENTS.md` (*Commits and changes*: the changelog rule) and
@@ -49,7 +50,8 @@ Cite `file:line` for every finding and say what the text should say instead.
 4. **Indexes and links.** `docs/README.md` and `README.md` list every page in
    `docs/` with a one-line description. A relative link resolves from the
    file it is written in; a link to the reference application's pages is an
-   absolute URL, since they live in another repository.
+   absolute URL, since they live in another repository — and so is every
+   link in `README.md`, which is also the package's page on PyPI.
 5. **Docstrings an application's author will read as truth** — module and
    public class docstrings in the diff that describe behaviour: do they match
    the code?

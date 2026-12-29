@@ -141,7 +141,7 @@ class Click:
 
 
 # The neutral field vocabulary of a modal form. Adapters translate each name into
-# their own control (see the mapping table in docs/creating-agents.md); nothing
+# their own control; nothing
 # above the ports layer knows what a platform calls them.
 FIELD_TYPES = (
     "text", "textarea", "number", "email", "url", "tel",  # typed free text

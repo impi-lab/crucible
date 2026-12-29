@@ -17,7 +17,7 @@ replaces any of them. It knows nothing about any application built on it.
 | Command | What it does |
 |---|---|
 | `make install` | `uv sync --all-extras` — the package with every extra, and the tools the checks need |
-| `make test` | the runtime extensions' `node --test` (needs Node 22.6+), then `uv run pytest -n auto --dist worksteal -q` — in parallel, a worker per core |
+| `make test` | the runtime extensions' `node --test` (needs Node 22.18+), then `uv run pytest -n auto --dist worksteal -q` — in parallel, a worker per core |
 | `make test-serial` | the same suite in one process with `-v`: for chasing a failure, or a test that fails only beside another |
 | `make test-mongo`, `make test-postgres`, `make test-mysql` | the store conformance suite against a real server in a throwaway container (podman or docker) |
 | `make lint` | ruff + import-linter (layer boundaries) + the text checks in `scripts/` + pyright |
@@ -88,7 +88,7 @@ duplicate architecture here.
   `src/` says the name of an application built on it — not in a message it
   emits, a file it writes, or a path it creates. The applications the check
   knows are listed in `scripts/check_names.py` (`APPLICATIONS`): the ones
-  developed beside the library, whose words are the likeliest to leak in. An
+  the library grew up with, whose words are the likeliest to leak in. An
   application's name belongs in that application, and in the operator CLI that
   prints the advice.
 
@@ -228,10 +228,16 @@ it was handed:
 
 The package is `crucible-kit` on PyPI; a tag `vX.Y.Z` on `main` publishes it.
 `scripts/release.sh` stamps `pyproject.toml`, the lock and the changelog,
-commits `release vX.Y.Z`, tags and pushes; the tag runs
-`.github/workflows/publish.yml`, which refuses a tag that is not the
-package's version, runs the checks and uploads through PyPI's trusted
+commits `release vX.Y.Z`, tags, and pushes `main` and the tag together or not
+at all. The tag runs `.github/workflows/publish.yml`: it refuses a tag that
+is not the package's version or whose commit `main` does not have, runs the
+checks, and uploads the files the checks built through PyPI's trusted
 publishing — no token is kept anywhere.
+
+- **The script refuses what could put a tag where a release must not be**: a
+  `main` that is not the remote's, a number below the current one, a
+  pre-release of a version already out. Whatever stops it half-way puts the
+  stamped files back.
 
 - **A release is proved in an application first.** There is no end-to-end
   install here: publish a pre-release (`scripts/release.sh 0.80.0rc1` — it
@@ -240,13 +246,20 @@ publishing — no token is kept anywhere.
   (`scripts/release.sh minor`).
 - **A published version is never replaced.** PyPI keeps a version's files for
   good: what went out wrong is fixed by the next version, and a version that
-  must not be installed is yanked there.
+  must not be installed is yanked there. A release tag stays too — the
+  repository's rules refuse to move or delete one — so a tag whose run failed
+  for a passing reason is run again from the Actions page, and one that
+  cannot pass is left behind: the fix goes out under the next number.
+- **Actions pin what they run**: every action by its commit, and uv by the
+  version that wrote `uv.lock` (`UV_VERSION` in `ci.yml`, the same number in
+  `publish.yml`). A newer uv is taken in a change of its own, with the lock.
 - **`/global-review` runs before a release is offered.**
 
 ## Requirements
 
 - **[uv](https://docs.astral.sh/uv/)** and **Python 3.13**.
-- **Node.js 22.6+** for the runtime extensions' tests.
+- **Node.js 22.18+** for the runtime extensions' tests: they are TypeScript,
+  run as written.
 - A container runtime (podman or docker) for the store suites on a real
   server. Nothing else here needs a runtime's program, a chat platform or the
   network: every test runs against a stand-in.

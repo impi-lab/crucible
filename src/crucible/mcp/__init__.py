@@ -2,7 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""MCP servers as a source of tools for the engine (``docs/mcp.md``).
+"""MCP servers as a source of tools for the engine.
 
 library.py  — the servers a deployment declares (``_mcp/<name>.yaml``) and their snapshots
 person_listings.py — what a server that lists its tools to a person lists to each one, kept a while
