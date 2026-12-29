@@ -12,6 +12,10 @@ so they tell of `impi` and `ward` too.
 
 ## Unreleased
 
+_Nothing yet._
+
+## v0.79.1 — 2026-12-29
+
 - **The library has a repository of its own:
   [impi-lab/crucible](https://github.com/impi-lab/crucible).** Its history
   and its release tags came with it: every commit that touched the library,
