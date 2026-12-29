@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Slash commands over the HTTP receiver: /command/{agent} → a private turn."""
 
 import logging
@@ -17,8 +21,8 @@ from crucible.interactions.pending_ui import PendingUiRequests
 from crucible.interactions.screens import DIRECT_ONLY_TEXT, ScreenRegistry, View
 from crucible.ports.chat.types import KIND_CHANNEL, KIND_DM, KIND_THREAD
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.fakes.fake_chat import FakeChat
-from tests.fakes.presence import presence_of
+from crucible.testing.chat import FakeChat
+from crucible.testing.presence import presence_of
 
 # A real Mattermost payload (captured from a live server with a slash command
 # invoked inside a thread); the engine parses exactly this shape.

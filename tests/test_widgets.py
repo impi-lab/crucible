@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """InteractionService (concrete) + InteractionsServer round-trip on the receiver side."""
 
 import asyncio
@@ -18,8 +22,8 @@ from crucible.interactions.service import InteractionService
 from crucible.ports.admission import ClickOrigin
 from crucible.ports.chat.types import KIND_DM, KIND_THREAD, Action, ConversationRef
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.fakes.fake_chat import FakeChat
-from tests.fakes.presence import presence_of
+from crucible.testing.chat import FakeChat
+from crucible.testing.presence import presence_of
 
 
 class FakePoster(FakeChat):
@@ -251,7 +255,7 @@ async def test_picked_person_reaches_the_agent_as_a_name(tmp_path: Path) -> None
                 assert resp.status == 200
 
         # An id alone would be meaningless to the model.
-        assert spy.submitted[0].text == "@roman (u-42)"
+        assert spy.submitted[0].text == "@alice (u-42)"
     finally:
         await server.stop()
         await store.close()

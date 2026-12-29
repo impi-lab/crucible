@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Deltas: the text as the model writes it and its reasoning, out only when a
 turn asked — from both drivers, through the flow to the one client that
 follows the turn, and to nothing else (the trace, the telemetry, the chat)."""
@@ -30,7 +34,7 @@ from crucible.runtimes.common.limits import TurnLimits
 from crucible.runtimes.pi.profiles import PiProfile
 from crucible.runtimes.pi.session import PiResult, PiRpcSession
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.fakes.fake_chat import FakeChat
+from crucible.testing.chat import FakeChat
 from tests.fakes.fake_transport import FakeTransport
 
 PROFILE = PiProfile(name="assistant", config_dir=Path("agents/assistant"), timeout=5.0)

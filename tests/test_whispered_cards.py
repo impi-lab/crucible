@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A tool's confirmation where other people read (K95): the card goes to the
 person who asked, seen by them alone, and what becomes of it afterwards is
 what each platform allows — Slack rewrites it through the URL a click offers,
@@ -39,9 +43,9 @@ from crucible.ports.chat.types import (
 )
 from crucible.store.base import GatewayAddress
 from crucible.store.sql import SqlStore, sqlite_url
+from crucible.testing.presence import presence_of
+from crucible.testing.slack import FakeWeb
 from tests.fakes.dispatch import FakeDispatcher
-from tests.fakes.presence import presence_of
-from tests.fakes.slack import FakeWeb
 from tests.test_tool_gate import CLICKER, FakePoster, Posted, _call, _close, _rig
 
 CARD = ApprovalCard(agent="assistant", headline="assistant wants to run «Delete»", title="Delete", tool="delete")

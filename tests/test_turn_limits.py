@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The limits a turn is held to — the shared loop and the clock it reads
 (``runtimes.common.limits``), on a bare future: no runtime behind it."""
 
@@ -14,7 +18,7 @@ from crucible.runtimes.common.limits import (
     TurnStalled,
     limit_turn,
 )
-from tests.conftest import wait_until
+from crucible.testing.waiting import wait_until
 
 
 class Progress:

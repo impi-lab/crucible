@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """McpHub over real HTTP on a local port (offline, aiohttp client)."""
 
 import asyncio
@@ -56,8 +60,8 @@ from crucible.ports.chat.types import (
 from crucible.ports.mcp_turns import TURN_DONE
 from crucible.ports.replica import Replica
 from crucible.store.base import SessionRecord
+from crucible.testing.waiting import wait_until
 from crucible.tools.base import CAP_DELEGATION, CAP_FORMS, CAP_READ_LATER, CAP_WIDGETS
-from tests.conftest import wait_until
 from tests.fakes.mcp_turns import MemoryMcpTurns
 from tests.test_connections import Clock
 

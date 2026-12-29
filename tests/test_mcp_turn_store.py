@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """What every store of the MCP gateway's turns must do: the newest turn of a
 conversation, the same request again, a cancel from another replica, a
 replica's turns closed when it restarts. Run against each backend this

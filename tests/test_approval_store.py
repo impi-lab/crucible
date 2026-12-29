@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Windows and the ledger, asked of every backend (crucible/store/base.py).
 
 Shared by everything a human can authorize, so the tests exercise two kinds side

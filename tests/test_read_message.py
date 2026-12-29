@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """read_message: one message of the turn's own conversation, whole — through
 the real runner, the real reader over the session store, and a fake chat."""
 
@@ -20,10 +24,10 @@ from crucible.ports.tool_service import OUTCOME_ERROR, OUTCOME_OK
 from crucible.python_runs import RunPython, RunPythonSettings
 from crucible.store.base import GatewayAddress
 from crucible.store.sql import SqlStore, sqlite_url
+from crucible.testing.chat import FakeChat
 from crucible.tools.base import UNTRUSTED_NOTE
 from crucible.tools.registry import ToolRegistry
 from crucible.tools.runner import ToolRunner
-from tests.fakes.fake_chat import FakeChat
 
 AGENT = "assistant"
 WHEN = datetime(2026, 12, 14, 9, 30, tzinfo=timezone.utc)

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The pi driver and the runtime's built-in calls: what a call says of itself
 (the kind of call, the file it names), the tools' output sent only when the
 turn asked for it and never for a tool of the engine's — and the profile's

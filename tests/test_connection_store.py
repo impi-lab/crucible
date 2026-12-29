@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """What every store of connected accounts must do: the lease, the conditional
 writes, the single-use link. Run against each backend this environment can
 reach, and the in-memory store beside them."""
@@ -9,9 +13,10 @@ from pathlib import Path
 import pytest
 
 from crucible.store.base import ConnectionLinkRecord, ConnectionRecord
-from tests.conftest import BACKENDS, backend_for, wait_until
-from tests.fakes.connections import MemoryConnectionStore, MemoryLinkStore
-from tests.fakes.sql import run_sql
+from crucible.testing.connections import MemoryConnectionStore, MemoryLinkStore
+from crucible.testing.sql import run_sql
+from crucible.testing.waiting import wait_until
+from tests.conftest import BACKENDS, backend_for
 
 T0 = "2026-10-10T12:00:00+00:00"
 T1 = "2026-10-10T12:00:30+00:00"
@@ -124,10 +129,11 @@ async def test_two_replicas_over_one_store_refresh_once(opened) -> None:
 
     from crucible.connections import Connections
     from crucible.connections.sealing import FernetSealer, new_sealing_key
-    from tests.test_connections import Clock, FakeProvider
+    from crucible.testing.connections import FakeOAuthProvider
+    from tests.test_connections import Clock
 
     connections, links = opened
-    provider, clock, sealer = FakeProvider(), Clock(), FernetSealer([new_sealing_key()])
+    provider, clock, sealer = FakeOAuthProvider(), Clock(), FernetSealer([new_sealing_key()])
 
     def replica() -> Connections:
         return Connections(

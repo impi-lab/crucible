@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """No test binds a server to a port it chose itself.
 
 The suite runs in parallel (``make test`` runs ``pytest -n auto``): a test that
@@ -7,13 +11,14 @@ anything else on the machine, and fails as ``Address already in use`` — or,
 worse, talks to the other test's server and fails as something else. A test
 asks the system instead: it builds the server with port 0 and reads the port
 the server got (``.port`` after ``start()``), or takes one from
-``free_port()`` in ``tests/conftest.py`` where the address must be known first.
+``free_port()`` in ``crucible.testing.servers`` where the address must be
+known first.
 
 The rule, over every ``tests/**/*.py``: a call may not hand a listener a
 nonzero port it picked. A listener's port is
 
 - the ``port`` keyword of any call (``ToolServer(port=…)``, ``TCPSite(port=…)``,
-  ``HostConfig(port=…)``, …), and a ``…_port`` one (``connections_port=…`` in
+  ``HttpHub(port=…)``, …), and a ``…_port`` one (``connections_port=…`` in
   the settings of an application the test then serves) where something may
   serve it: in a coroutine, in a fixture, or in a function of the module a
   coroutine calls by name — a synchronous test serves nothing, so its
@@ -24,9 +29,11 @@ nonzero port it picked. A listener's port is
 - the address tuple of ``.bind((host, N))`` and ``socket.create_server((host, N))``;
 - the ``port`` parameter, by keyword or by position, of a function, a class
   or a method defined in the same file — at any depth, a helper nested in a
-  test included — in ``tests/conftest.py``, under ``tests/fakes/``, or
-  imported by name from another test module: a test's own helper that starts
-  a server on the port, or talks to the one that does.
+  test included — in ``tests/conftest.py`` or under ``tests/fakes/``, or
+  imported by name, at the head of the module, from another test module or
+  from a stand-in the package ships (``crucible.testing``, a driver's
+  ``testing``): a test's own helper that starts a server on the port, or
+  talks to the one that does.
 
 A picked port is an integer literal other than 0; a name that holds one — a
 module constant, or a local variable every assignment of which in its scope
@@ -34,7 +41,8 @@ is such a literal; or an attribute whose name a class body in the module
 assigns such a literal (``self.PORT``, ``Rig.port``).
 
 And a server whose port has a fixed default (``REQUIRES_PORT``: the tool
-server's 8422, the interactions server's 8423, …) binds that default when a
+server's 8422, the interactions server's 8423, …; an application's own, named
+in ``--requires-port``) binds that default when a
 call does not name one: such a call without a ``port`` — by keyword, or a
 ``**`` mapping that may carry it — is a finding too.
 
@@ -57,7 +65,10 @@ on Linux). Where "nobody listens" must hold, ``free_port()`` says so best. A
 literal that must stay goes in ALLOWED with its reason; the check fails again
 once the line stops offending.
 
-Run by ``make lint``.
+Run by ``make lint`` over the library's tests and the stand-ins it ships
+(``crucible.testing``) — or over the tests directory named on the command
+line, which is how an application built beside the library holds its own
+tests to the rule.
 """
 
 from __future__ import annotations
@@ -68,19 +79,23 @@ from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TESTS = ROOT / "tests"
+SOURCE_ROOT = ROOT / "src"
+# The stand-ins the library ships for tests, as paths under its sources: their
+# helpers are shared by every test that imports them, an application's
+# included.
+SHIPPED_STAND_INS = ("crucible/testing/*.py", "crucible/runtimes/*/testing.py")
 
 # The listeners whose port comes by position, and at which index.
 POSITIONAL_PORT = {
     "TCPSite": 2, "start_server": 2, "create_server": 2, "HttpHub": 1, "WsHub": 1, "McpHub": 1,
 }
 
-# The servers (and the relay's host settings) whose port has a fixed default:
-# built without one, they bind it.
-REQUIRES_PORT = frozenset({"ToolServer", "InteractionsServer", "WardServer", "CallbackServer", "HostConfig"})
+# The library's servers whose port has a fixed default: built without one,
+# they bind it. An application names its own with --requires-port.
+REQUIRES_PORT = frozenset({"ToolServer", "InteractionsServer", "CallbackServer"})
 
-# "<path relative to ROOT>:<the offending call's source line, stripped>" -> the
-# reason a reader deserves.
+# "<path relative to the directory above the tests>:<the offending call's
+# source line, stripped>" -> the reason a reader deserves.
 ALLOWED: dict[str, str] = {
     "tests/test_conversation_profiles.py:ToolSettings(enabled=enabled, server_host=\"127.0.0.1\", server_port=8422, "
     "max_grant_s=900, model_proxy_enabled=model_proxy_enabled),": (
@@ -276,7 +291,9 @@ def _calls_in_context(tree: ast.Module, served_by_coroutines: frozenset[str]) ->
     yield from walk(tree, False, NameScope(tree.body, None))
 
 
-def fixed_binds(tree: ast.Module, helpers: dict[str, int]) -> list[ast.Call]:
+def fixed_binds(
+    tree: ast.Module, helpers: dict[str, int], requires_port: frozenset[str] = REQUIRES_PORT,
+) -> list[ast.Call]:
     """Every call in the module that hands a listener a picked port, or builds
     a server with a fixed default without naming its port."""
     attributes = class_port_attributes(tree)
@@ -313,7 +330,7 @@ def fixed_binds(tree: ast.Module, helpers: dict[str, int]) -> list[ast.Call]:
             if isinstance(address, ast.Tuple) and len(address.elts) >= 2 and picked(address.elts[1]):
                 found.append(node)
             continue
-        if name in REQUIRES_PORT and not any(k.arg in ("port", None) for k in node.keywords):
+        if name in requires_port and not any(k.arg in ("port", None) for k in node.keywords):
             found.append(node)
     return found
 
@@ -330,31 +347,64 @@ def imported_helpers(tree: ast.Module, helpers_of: dict[str, dict[str, int]]) ->
     return found
 
 
-def main() -> int:
+USAGE = "usage: check_test_ports.py [--requires-port=Name[,Name...]] [<tests directory>]"
+
+
+def main(argv: list[str]) -> int:
+    """The library's own tests and stand-ins; or, given a directory, an
+    application's tests — with the servers of its own that bind a default
+    port named in ``--requires-port``."""
+    options = [arg for arg in argv if arg.startswith("--")]
+    argv = [arg for arg in argv if not arg.startswith("--")]
+    if len(argv) > 1 or any(not option.startswith("--requires-port=") for option in options):
+        print(USAGE)
+        return 2
+    requires_port = REQUIRES_PORT | {
+        name for option in options for name in option.partition("=")[2].split(",") if name
+    }
+    tests = Path(argv[0]).resolve() if argv else ROOT / "tests"
+    if not tests.is_dir():
+        print(f"check-test-ports: {tests} is not a directory")
+        return 2
+    above = tests.parent
+    shipped = {
+        path: ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for pattern in SHIPPED_STAND_INS for path in sorted(SOURCE_ROOT.glob(pattern))
+    }
     trees = {
         path: ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for path in sorted(TESTS.rglob("*.py"))
+        for path in sorted(tests.rglob("*.py"))
     }
     helpers_of = {
-        ".".join(path.relative_to(ROOT).with_suffix("").parts): port_helpers(tree, nested=False)
+        ".".join(path.relative_to(above).with_suffix("").parts): port_helpers(tree, nested=False)
         for path, tree in trees.items()
     }
+    helpers_of.update({
+        ".".join(path.relative_to(SOURCE_ROOT).with_suffix("").parts): port_helpers(tree, nested=False)
+        for path, tree in shipped.items()
+    })
     shared: dict[str, int] = {}
-    for path in [TESTS / "conftest.py", *sorted((TESTS / "fakes").rglob("*.py"))]:
-        shared.update(port_helpers(trees[path], nested=False))
+    for path in [tests / "conftest.py", *sorted((tests / "fakes").rglob("*.py"))]:
+        if path in trees:
+            shared.update(port_helpers(trees[path], nested=False))
+    allowed = {}
+    if not argv:  # the stand-ins are the library's to check, beside its tests; the allowances are its own
+        trees.update(shipped)
+        above = ROOT
+        allowed = ALLOWED
     findings: list[str] = []
     seen: set[str] = set()
     for path, tree in trees.items():
-        rel = str(path.relative_to(ROOT))
+        rel = str(path.relative_to(above))
         lines = path.read_text(encoding="utf-8").splitlines()
         helpers = {**shared, **imported_helpers(tree, helpers_of), **port_helpers(tree)}
-        for call in fixed_binds(tree, helpers):
+        for call in fixed_binds(tree, helpers, requires_port):
             key = f"{rel}:{lines[call.lineno - 1].strip()}"
-            if key in ALLOWED:
+            if key in allowed:
                 seen.add(key)
                 continue
             findings.append(f"{rel}:{call.lineno}: a server bound to a fixed port — build it with port 0 and read .port")
-    stale = sorted(set(ALLOWED) - seen)
+    stale = sorted(set(allowed) - seen)
     for line in findings:
         print(line)
     for key in stale:
@@ -362,9 +412,9 @@ def main() -> int:
     if findings or stale:
         print(f"check-test-ports: {len(findings)} fixed-port bind(s), {len(stale)} stale allowance(s)")
         return 1
-    print(f"check-test-ports OK ({len(ALLOWED)} allowlisted)")
+    print(f"check-test-ports OK ({len(allowed)} allowlisted)")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

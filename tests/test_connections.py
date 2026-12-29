@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Connections: connecting an account, handing a tool its token, refreshing
 it across replicas, and ending it — against a scripted provider."""
 
@@ -7,7 +11,6 @@ import logging
 import pickle
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
-from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -28,7 +31,6 @@ from crucible.connections import (
     ProviderRejected,
     ProviderUnavailable,
 )
-from crucible.connections.pkce import code_challenge
 from crucible.connections.sealing import FernetSealer, new_sealing_key
 from crucible.ports.connections import (
     REASON_DISCONNECTED,
@@ -36,11 +38,16 @@ from crucible.ports.connections import (
     REASON_REJECTED,
     REASON_UNREADABLE,
 )
-from tests.conftest import wait_until
-from tests.fakes.connections import MemoryConnectionStore, MemoryLinkStore
+from crucible.testing.connections import (
+    ALICE,
+    FakeCredentialProvider,
+    FakeOAuthProvider,
+    MemoryConnectionStore,
+    MemoryLinkStore,
+)
+from crucible.testing.waiting import wait_until
 
 OWNER = "mattermost:u1"
-ALICE = ProviderAccount(id="7", username="alice", name="Alice", email="alice@example.com")
 
 
 class Clock:
@@ -52,76 +59,6 @@ class Clock:
 
     def advance(self, seconds: float) -> None:
         self.now += timedelta(seconds=seconds)
-
-
-class FakeProvider:
-    """Single-use codes; refresh tokens that rotate (the old one dies); a
-    record of every refresh and revoke."""
-
-    def __init__(self, *, rotate_refresh: bool = True, expires_in: int | None = 3600) -> None:
-        self.codes: dict[str, str] = {}  # code -> the challenge it was issued for
-        self.live_refresh: set[str] = set()
-        self.accounts: dict[str, ProviderAccount] = {}
-        self.refreshes = 0
-        self.revoked: list[str] = []
-        self.refresh_error: Exception | None = None
-        self.revoke_error: Exception | None = None
-        self.identify_error: Exception | None = None
-        self.rotate_refresh = rotate_refresh
-        self.expires_in = expires_in
-        self.gate: asyncio.Event | None = None  # holds a refresh at the endpoint
-        self._minted = 0
-
-    def authorize_url(self, *, state: str, code_challenge: str) -> str:
-        return f"https://provider.example/oauth/authorize?state={state}&code_challenge={code_challenge}"
-
-    def consent(self, url: str, *, account: ProviderAccount = ALICE) -> tuple[str, str]:
-        """The person consents: (state, code) as the provider sends them back."""
-        query = parse_qs(urlparse(url).query)
-        code = f"code-{len(self.codes)}"
-        self.codes[code] = query["code_challenge"][0]
-        self._next_account = account
-        return query["state"][0], code
-
-    def _mint(self) -> OAuthTokens:
-        self._minted += 1
-        access, refresh = f"access-{self._minted}", f"refresh-{self._minted}"
-        self.live_refresh.add(refresh)
-        self.accounts[access] = self._next_account
-        return OAuthTokens(access, refresh, self.expires_in, "read_api")
-
-    async def exchange(self, code: str, code_verifier: str) -> OAuthTokens:
-        challenge = self.codes.pop(code, None)
-        if challenge is None or challenge != code_challenge(code_verifier):
-            raise ProviderRejected("invalid_grant")
-        return self._mint()
-
-    async def refresh(self, refresh_token: str) -> OAuthTokens:
-        self.refreshes += 1
-        if self.refresh_error is not None:
-            raise self.refresh_error
-        if refresh_token not in self.live_refresh:
-            raise ProviderRejected("invalid_grant")
-        tokens = self._mint()
-        if self.rotate_refresh:
-            self.live_refresh.discard(refresh_token)
-        else:
-            self.live_refresh.discard(tokens.refresh_token)
-            tokens = OAuthTokens(tokens.access_token, "", tokens.expires_in, tokens.scope)
-        if self.gate is not None:
-            await self.gate.wait()  # answered, and the answer still on its way
-        return tokens
-
-    async def revoke(self, token: str) -> None:
-        if self.revoke_error is not None:
-            raise self.revoke_error
-        self.revoked.append(token)
-        self.live_refresh.discard(token)
-
-    async def identify(self, access_token: str) -> ProviderAccount:
-        if self.identify_error is not None:
-            raise self.identify_error
-        return self.accounts[access_token]
 
 
 class Refuse:
@@ -138,7 +75,7 @@ def _service(provider=None, *, store=None, links=None, clock=None, keys=None, **
     return Connections(
         connections=store if store is not None else MemoryConnectionStore(),
         links=links if links is not None else MemoryLinkStore(),
-        providers={"gitlab": provider or FakeProvider()},
+        providers={"gitlab": provider or FakeOAuthProvider()},
         sealer=FernetSealer(keys or [KEY]),
         clock=clock or Clock(),
         poll_s=0.001,
@@ -149,7 +86,7 @@ def _service(provider=None, *, store=None, links=None, clock=None, keys=None, **
 KEY = new_sealing_key()
 
 
-async def _connect(service: Connections, provider: FakeProvider, *, owner: str = OWNER) -> None:
+async def _connect(service: Connections, provider: FakeOAuthProvider, *, owner: str = OWNER) -> None:
     state, code = provider.consent(await service.begin(owner, "gitlab"))
     await service.finish(state, code, owner=owner)
 
@@ -158,7 +95,7 @@ async def _connect(service: Connections, provider: FakeProvider, *, owner: str =
 
 
 async def test_a_connect_stores_the_account_and_a_grant_hands_out_its_token() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider)
     url = await service.begin(OWNER, "gitlab")
     state, code = provider.consent(url)
@@ -171,7 +108,7 @@ async def test_a_connect_stores_the_account_and_a_grant_hands_out_its_token() ->
 
 
 async def test_a_link_finished_by_somebody_else_is_refused_and_spent() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider)
     state, code = provider.consent(await service.begin(OWNER, "gitlab"))
     with pytest.raises(LinkRefused) as refused:
@@ -184,7 +121,7 @@ async def test_a_link_finished_by_somebody_else_is_refused_and_spent() -> None:
 
 
 async def test_a_late_link_or_a_forged_code_is_refused() -> None:
-    provider, clock = FakeProvider(), Clock()
+    provider, clock = FakeOAuthProvider(), Clock()
     service = _service(provider, clock=clock)
     state, code = provider.consent(await service.begin(OWNER, "gitlab"))
     clock.advance(11 * 60)
@@ -198,7 +135,7 @@ async def test_a_late_link_or_a_forged_code_is_refused() -> None:
 
 
 async def test_an_account_the_application_refuses_is_not_kept_and_its_tokens_are_revoked() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider, policy=Refuse("the email is not the chat user's"))
     state, code = provider.consent(await service.begin(OWNER, "gitlab"))
     with pytest.raises(LinkRefused) as refused:
@@ -209,7 +146,7 @@ async def test_an_account_the_application_refuses_is_not_kept_and_its_tokens_are
 
 
 async def test_tokens_issued_to_a_connect_that_then_fails_are_revoked() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     provider.identify_error = ProviderUnavailable("whoami down")
     service = _service(provider)
     state, code = provider.consent(await service.begin(OWNER, "gitlab"))
@@ -219,7 +156,7 @@ async def test_tokens_issued_to_a_connect_that_then_fails_are_revoked() -> None:
 
 
 async def test_a_reconnect_revokes_the_grant_it_replaces() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider)
     await _connect(service, provider)
     await _connect(service, provider)
@@ -228,7 +165,7 @@ async def test_a_reconnect_revokes_the_grant_it_replaces() -> None:
 
 
 async def test_a_declined_consent_spends_the_link() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider)
     state, code = provider.consent(await service.begin(OWNER, "gitlab"))
     await service.refuse(state)
@@ -241,7 +178,7 @@ async def test_a_declined_consent_spends_the_link() -> None:
 
 
 async def test_concurrent_grants_of_an_ending_token_refresh_it_once() -> None:
-    provider, clock, store = FakeProvider(), Clock(), MemoryConnectionStore()
+    provider, clock, store = FakeOAuthProvider(), Clock(), MemoryConnectionStore()
     service = _service(provider, clock=clock, store=store)
     await _connect(service, provider)
     clock.advance(3600 - 30)  # inside the minute before it ends
@@ -253,7 +190,7 @@ async def test_concurrent_grants_of_an_ending_token_refresh_it_once() -> None:
 
 
 async def test_two_replicas_on_one_store_refresh_once() -> None:
-    provider, clock, store, links = FakeProvider(), Clock(), MemoryConnectionStore(), MemoryLinkStore()
+    provider, clock, store, links = FakeOAuthProvider(), Clock(), MemoryConnectionStore(), MemoryLinkStore()
     a = _service(provider, clock=clock, store=store, links=links)
     b = _service(provider, clock=clock, store=store, links=links)
     await _connect(a, provider)
@@ -269,7 +206,7 @@ async def test_two_replicas_on_one_store_refresh_once() -> None:
 
 
 async def test_a_refresh_the_provider_refuses_ends_the_connection() -> None:
-    provider, clock = FakeProvider(), Clock()
+    provider, clock = FakeOAuthProvider(), Clock()
     service = _service(provider, clock=clock)
     await _connect(service, provider)
     provider.live_refresh.clear()  # revoked at the provider
@@ -284,7 +221,7 @@ async def test_a_refresh_another_replica_won_takes_the_winners_token() -> None:
     ours is refused (its refresh token is spent) and takes the winner's."""
     from dataclasses import replace
 
-    provider, clock, store = FakeProvider(), Clock(), MemoryConnectionStore()
+    provider, clock, store = FakeOAuthProvider(), Clock(), MemoryConnectionStore()
     service = _service(provider, clock=clock, store=store)
     await _connect(service, provider)
     clock.advance(3600)
@@ -302,7 +239,7 @@ async def test_a_refresh_another_replica_won_takes_the_winners_token() -> None:
 
 
 async def test_a_provider_that_cannot_answer_frees_the_lease_at_once() -> None:
-    provider, clock = FakeProvider(), Clock()
+    provider, clock = FakeOAuthProvider(), Clock()
     service = _service(provider, clock=clock)
     await _connect(service, provider)
     clock.advance(3600)
@@ -315,7 +252,7 @@ async def test_a_provider_that_cannot_answer_frees_the_lease_at_once() -> None:
 
 
 async def test_a_provider_that_keeps_the_refresh_token_is_refreshed_again_with_it() -> None:
-    provider, clock = FakeProvider(rotate_refresh=False), Clock()
+    provider, clock = FakeOAuthProvider(rotate_refresh=False), Clock()
     service = _service(provider, clock=clock)
     await _connect(service, provider)
     for expected in ("access-2", "access-3"):
@@ -324,7 +261,7 @@ async def test_a_provider_that_keeps_the_refresh_token_is_refreshed_again_with_i
 
 
 async def test_a_token_without_an_end_is_never_refreshed() -> None:
-    provider, clock = FakeProvider(expires_in=None), Clock()
+    provider, clock = FakeOAuthProvider(expires_in=None), Clock()
     service = _service(provider, clock=clock)
     await _connect(service, provider)
     clock.advance(10 * 365 * 24 * 3600)
@@ -333,7 +270,7 @@ async def test_a_token_without_an_end_is_never_refreshed() -> None:
 
 
 async def test_a_refresh_whose_connection_was_replaced_meanwhile_revokes_its_pair() -> None:
-    provider, clock, store = FakeProvider(), Clock(), MemoryConnectionStore()
+    provider, clock, store = FakeOAuthProvider(), Clock(), MemoryConnectionStore()
     service = _service(provider, clock=clock, store=store)
     await _connect(service, provider)
     clock.advance(3600)
@@ -352,7 +289,7 @@ async def test_a_refresh_that_lost_to_the_same_grant_revokes_nothing() -> None:
     grant, the winner's tokens with it."""
     from dataclasses import replace
 
-    provider, clock, store = FakeProvider(), Clock(), MemoryConnectionStore()
+    provider, clock, store = FakeOAuthProvider(), Clock(), MemoryConnectionStore()
     service = _service(provider, clock=clock, store=store)
     await _connect(service, provider)
     clock.advance(3600)
@@ -368,7 +305,7 @@ async def test_a_refresh_that_lost_to_the_same_grant_revokes_nothing() -> None:
 
 
 async def test_one_lock_per_connection_does_not_outlive_its_use() -> None:
-    provider, clock = FakeProvider(), Clock()
+    provider, clock = FakeOAuthProvider(), Clock()
     service = _service(provider, clock=clock)
     await _connect(service, provider)
     clock.advance(3600)
@@ -381,7 +318,7 @@ async def test_one_lock_per_connection_does_not_outlive_its_use() -> None:
 
 
 async def test_forget_ends_only_the_connection_the_grant_came_from() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider)
     await _connect(service, provider)
     old = await service.grant(OWNER, "gitlab")
@@ -395,7 +332,7 @@ async def test_forget_ends_only_the_connection_the_grant_came_from() -> None:
 
 
 async def test_disconnect_revokes_and_says_whether_the_provider_confirmed() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider)
     await _connect(service, provider)
     ended = await service.disconnect(OWNER, "gitlab")
@@ -411,7 +348,7 @@ async def test_disconnect_revokes_and_says_whether_the_provider_confirmed() -> N
 async def test_disconnect_revokes_what_it_deleted_when_a_reconnect_lands_in_between() -> None:
     """A reconnect between the read and the delete: the delete of what was
     read misses, and the connection ended — and revoked — is the one there."""
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
 
     class Racing(MemoryConnectionStore):
         raced = False
@@ -435,7 +372,7 @@ async def test_disconnect_revokes_what_it_deleted_when_a_reconnect_lands_in_betw
 
 
 async def test_tokens_are_sealed_at_rest_and_a_key_put_first_keeps_the_old_ones_readable() -> None:
-    provider, store = FakeProvider(), MemoryConnectionStore()
+    provider, store = FakeOAuthProvider(), MemoryConnectionStore()
     old_key, new_key = new_sealing_key(), new_sealing_key()
     await _connect(_service(provider, store=store, keys=[old_key]), provider)
     record = await store.get_connection(OWNER, "gitlab")
@@ -445,7 +382,7 @@ async def test_tokens_are_sealed_at_rest_and_a_key_put_first_keeps_the_old_ones_
 
 
 async def test_a_connection_no_key_opens_is_dropped(caplog: pytest.LogCaptureFixture) -> None:
-    provider, store = FakeProvider(), MemoryConnectionStore()
+    provider, store = FakeOAuthProvider(), MemoryConnectionStore()
     await _connect(_service(provider, store=store), provider)
     lost = _service(provider, store=store, keys=[new_sealing_key()])
     with caplog.at_level(logging.WARNING), pytest.raises(NotConnected):
@@ -477,7 +414,7 @@ def test_an_access_token_shows_nothing_of_itself() -> None:
 
 
 async def test_the_audit_trail_names_events_and_never_a_token(caplog: pytest.LogCaptureFixture) -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider)
     with caplog.at_level(logging.INFO, logger="crucible.connections.audit"):
         await _connect(service, provider)
@@ -503,7 +440,7 @@ def test_an_audit_value_cannot_add_a_field_or_a_line(caplog: pytest.LogCaptureFi
 
 
 async def test_a_connect_hands_back_where_it_was_started_and_says_it_finished() -> None:
-    provider, heard = FakeProvider(), []
+    provider, heard = FakeOAuthProvider(), []
 
     async def on_connected(connected) -> None:
         heard.append(connected)
@@ -518,7 +455,7 @@ async def test_a_connect_hands_back_where_it_was_started_and_says_it_finished() 
 
 
 async def test_a_connect_refused_or_failing_to_tell_is_not_told_or_undone(caplog: pytest.LogCaptureFixture) -> None:
-    provider, heard = FakeProvider(), []
+    provider, heard = FakeOAuthProvider(), []
 
     async def on_connected(connected) -> None:
         heard.append(connected)
@@ -542,7 +479,7 @@ async def test_what_the_application_knows_about_who_came_back_reaches_the_policy
     # The route that takes the code knows the person (its session's email, say);
     # the policy decides by it without reaching for it out of band.
     policy = Refuse(None)
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider, policy=policy)
     state, code = provider.consent(await service.begin(OWNER, "gitlab"))
     await service.finish(state, code, facts={"email": "alice@example.com"})
@@ -564,7 +501,7 @@ async def test_every_connection_event_is_told() -> None:
     from crucible.ports.telemetry import ConnectionChanged
 
     telemetry = _Telemetry()
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider, telemetry=telemetry)
     with pytest.raises(NotConnected):
         await service.grant(OWNER, "gitlab")
@@ -594,7 +531,7 @@ class _Owners:
 
 
 async def test_the_application_may_name_the_owner_once_the_provider_has_named_the_account() -> None:
-    provider, owners = FakeProvider(), _Owners()
+    provider, owners = FakeOAuthProvider(), _Owners()
     service = _service(provider, owners=owners)
     state, code = provider.consent(await service.begin("slack:U1", "gitlab", return_to="m-1"))
     connected = await service.finish(state, code, facts={"realm": "r"})
@@ -614,7 +551,7 @@ async def test_the_application_may_name_the_owner_once_the_provider_has_named_th
 
 
 async def test_an_owner_rule_that_fails_costs_the_tokens_nothing_but_the_connect() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider, owners=_Owners(fail=RuntimeError("directory down")))
     state, code = provider.consent(await service.begin("slack:U1", "gitlab"))
     with pytest.raises(RuntimeError):
@@ -624,7 +561,7 @@ async def test_an_owner_rule_that_fails_costs_the_tokens_nothing_but_the_connect
 
 
 async def test_a_connection_can_be_handed_to_another_owner_but_never_over_one() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider)
     await _connect(service, provider, owner="slack:U1")
     assert await service.move("slack:U1", "gitlab", to="person:7") is True
@@ -640,7 +577,7 @@ async def test_a_connection_can_be_handed_to_another_owner_but_never_over_one() 
 async def test_a_connection_remembers_when_it_was_made_through_refreshes_until_a_reconnect() -> None:
     """A rule that wants a recent sign-in asks when the connect happened — not
     when the token was last refreshed, which a tool does without the person."""
-    provider, clock, store = FakeProvider(), Clock(), MemoryConnectionStore()
+    provider, clock, store = FakeOAuthProvider(), Clock(), MemoryConnectionStore()
     service = _service(provider, clock=clock, store=store)
     assert await service.connected_at(OWNER, "gitlab") is None  # not connected
     await _connect(service, provider)
@@ -663,7 +600,7 @@ async def test_what_else_the_provider_said_is_kept_with_the_connection_and_seen_
     """The kept fields travel with the account: into the record, back from
     `account()` and `connected()`, through a refresh unchanged, and to the
     application's rule at the connect."""
-    provider, clock, store = FakeProvider(), Clock(), MemoryConnectionStore()
+    provider, clock, store = FakeOAuthProvider(), Clock(), MemoryConnectionStore()
     grouped = ProviderAccount(id="7", username="alice", name="Alice", email="alice@example.com", extra={"groups": ["acc_a"]})
     refuse = Refuse(None)
     service = _service(provider, clock=clock, store=store, policy=refuse)
@@ -685,29 +622,6 @@ async def test_what_else_the_provider_said_is_kept_with_the_connection_and_seen_
 
 
 # -- a credential the person enters ----------------------------------------------------
-
-
-class FakeCredentialProvider:
-    """A system with no OAuth: a token is whose the table says, or refused."""
-
-    hint = "Make a token under Profile → Tokens."
-
-    def __init__(self) -> None:
-        self.tokens: dict[str, ProviderAccount] = {"tok-alice": ALICE}
-        self.identify_error: Exception | None = None
-        self.identified: list[str] = []
-        self.revoked: list[str] = []
-
-    async def identify(self, credential: str) -> ProviderAccount:
-        self.identified.append(credential)
-        if self.identify_error is not None:
-            raise self.identify_error
-        if credential not in self.tokens:
-            raise ProviderRejected("unknown token")
-        return self.tokens[credential]
-
-    async def revoke(self, token: str) -> None:  # never called: a token is the person's to end
-        self.revoked.append(token)
 
 
 def _credential_service(provider=None, **over) -> Connections:
@@ -823,7 +737,7 @@ async def test_a_credential_is_the_persons_to_end_so_a_disconnect_revokes_nothin
 async def test_a_credential_provider_without_a_form_cannot_be_begun_and_an_oauth_link_has_no_form() -> None:
     with pytest.raises(ProviderUnavailable, match="serves no form"):
         await _credential_service(credential_form_url="").begin(OWNER, "graylog")
-    oauth = FakeProvider()
+    oauth = FakeOAuthProvider()
     service = _service(oauth)
     state, _ = oauth.consent(await service.begin(OWNER, "gitlab"))
     assert await service.form_of(state) is None
@@ -914,7 +828,7 @@ async def test_a_credential_the_system_renews_is_redeemed_kept_and_renewed_like_
 
 
 async def test_the_application_hears_every_way_a_connection_ends() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     ended: list = []
 
     async def on_ended(e) -> None:
@@ -964,7 +878,7 @@ async def test_idle_connections_at_a_renewing_provider_are_renewed_on_request() 
 
 
 async def test_a_providers_connections_are_listed_for_the_application() -> None:
-    provider, store, clock = FakeProvider(), MemoryConnectionStore(), Clock()
+    provider, store, clock = FakeOAuthProvider(), MemoryConnectionStore(), Clock()
     service = _service(provider, store=store, clock=clock)
     await _connect(service, provider)
     clock.now += timedelta(hours=2)
@@ -977,7 +891,7 @@ async def test_a_providers_connections_are_listed_for_the_application() -> None:
 
 
 async def test_a_connection_the_keys_no_longer_open_ends_as_unreadable_and_is_told() -> None:
-    provider, store = FakeProvider(), MemoryConnectionStore()
+    provider, store = FakeOAuthProvider(), MemoryConnectionStore()
     await _connect(_service(provider, store=store, keys=[new_sealing_key()]), provider)
     ended: list = []
 
@@ -994,7 +908,7 @@ async def test_a_connection_the_keys_no_longer_open_ends_as_unreadable_and_is_to
 # --- tokens the application obtained itself ------------------------------------------
 
 
-def _issued_elsewhere(provider: FakeProvider, *, account: ProviderAccount = ALICE) -> OAuthTokens:
+def _issued_elsewhere(provider: FakeOAuthProvider, *, account: ProviderAccount = ALICE) -> OAuthTokens:
     """Tokens another system issued for the person, to the same client."""
     provider.accounts["xw-access"] = account
     provider._next_account = account  # whom a refresh of them names
@@ -1005,7 +919,7 @@ def _issued_elsewhere(provider: FakeProvider, *, account: ProviderAccount = ALIC
 async def test_tokens_the_application_brings_are_a_connection_once_the_provider_names_their_account(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    provider, heard, clock = FakeProvider(), [], Clock()
+    provider, heard, clock = FakeOAuthProvider(), [], Clock()
 
     async def on_connected(connected) -> None:
         heard.append(connected)
@@ -1025,7 +939,7 @@ async def test_tokens_the_application_brings_are_a_connection_once_the_provider_
 
 
 async def test_tokens_the_provider_does_not_know_are_refused_and_nothing_is_kept() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     provider.identify_error = ProviderRejected("invalid_token")
     service = _service(provider)
     with pytest.raises(LinkRefused) as refused:
@@ -1040,7 +954,7 @@ async def test_tokens_the_provider_does_not_know_are_refused_and_nothing_is_kept
 
 
 async def test_tokens_the_application_brings_and_its_rule_refuses_are_its_own_to_keep() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider, policy=Refuse("not the chat user's"))
     with pytest.raises(LinkRefused) as refused:
         await service.connect_with_tokens(OWNER, "gitlab", _issued_elsewhere(provider))
@@ -1049,7 +963,7 @@ async def test_tokens_the_application_brings_and_its_rule_refuses_are_its_own_to
 
 
 async def test_tokens_the_application_brings_replace_a_connection_and_follow_the_owner_rule() -> None:
-    provider, owners = FakeProvider(), _Owners()
+    provider, owners = FakeOAuthProvider(), _Owners()
     service = _service(provider, owners=owners)
     state, code = provider.consent(await service.begin("slack:U1", "gitlab"))
     await service.finish(state, code)  # person:7, through a link
@@ -1068,7 +982,7 @@ async def test_a_credential_the_application_brings_needs_no_form() -> None:
 
 
 async def test_the_same_tokens_handed_over_again_keep_the_connection_they_are() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = _service(provider)
     await service.connect_with_tokens(OWNER, "gitlab", _issued_elsewhere(provider))
     await service.connect_with_tokens(OWNER, "gitlab", _issued_elsewhere(provider))  # every sign-in, say

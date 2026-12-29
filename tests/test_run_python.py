@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """run_python: a program that calls the agent's tools, through the real runner
 and a real Monty worker — what it may call, how many and how fast, what its
 result carries, and what it may touch."""
@@ -35,10 +39,10 @@ from crucible.python_worker import (
     worker_command_file,
     worker_scope,
 )
+from crucible.testing.waiting import wait_until
 from crucible.tools.base import UNTRUSTED_NOTE, Tool, ToolContext, Untrusted
 from crucible.tools.registry import ToolRegistry
 from crucible.tools.runner import ToolRunner
-from tests.conftest import wait_until
 
 AGENT = "assistant"
 SESSION = "assistant--c1"

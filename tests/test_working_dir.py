@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The folder a client names for a turn (K174) — the check, and the http
 body's ``cwd`` — and the port a server says it was given (port 0)."""
 

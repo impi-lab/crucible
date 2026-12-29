@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The MCP gateway's authorization server over real HTTP: the hub with its
 routes on one port, the connections callback on another, a fake provider in
 between (offline, aiohttp client)."""
@@ -41,10 +45,15 @@ from crucible.mcp_authorization import (
 from crucible.ports.chat.gateway import MCP_SCOPE_READ
 from crucible.ports.telemetry import McpGrantChanged
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.conftest import free_port
-from tests.fakes.connections import MemoryConnectionStore, MemoryLinkStore
+from crucible.testing.connections import (
+    ALICE,
+    FakeOAuthProvider,
+    MemoryConnectionStore,
+    MemoryLinkStore,
+)
+from crucible.testing.servers import free_port
 from tests.fakes.mcp_turns import MemoryMcpTurns
-from tests.test_connections import ALICE, Clock, FakeProvider
+from tests.test_connections import Clock
 from tests.test_mcp_hub import FakeSink, _reply
 
 REDIRECT = "http://127.0.0.1:43123/callback"
@@ -87,7 +96,7 @@ class World:
     server: AuthorizationServer
     callback: CallbackServer
     connections: Connections
-    provider: FakeProvider
+    provider: FakeOAuthProvider
     store: SqlStore
     links: MemoryLinkStore
     clock: Clock
@@ -99,7 +108,7 @@ class World:
 
 @pytest.fixture
 async def world(tmp_path: Path) -> AsyncIterator[World]:
-    clock, provider, telemetry, policy = Clock(), FakeProvider(), Recorder(), Policy()
+    clock, provider, telemetry, policy = Clock(), FakeOAuthProvider(), Recorder(), Policy()
     hub_port = free_port()
     public = f"http://127.0.0.1:{hub_port}"
     store = SqlStore(sqlite_url(tmp_path / "s.db"))
@@ -477,7 +486,7 @@ async def test_a_consent_for_a_client_elsewhere_may_send_the_browser_to_its_addr
 
 
 async def test_with_several_providers_the_person_picks_one(tmp_path: Path) -> None:
-    clock, okta, github = Clock(), FakeProvider(), FakeProvider()
+    clock, okta, github = Clock(), FakeOAuthProvider(), FakeOAuthProvider()
     hub_port = free_port()
     public = f"http://127.0.0.1:{hub_port}"
     store = SqlStore(sqlite_url(tmp_path / "s.db"))
@@ -556,7 +565,7 @@ class _FakeRequest:
 
 
 async def test_a_sign_in_connect_stores_nothing_and_asks_no_rule() -> None:
-    clock, provider = Clock(), FakeProvider()
+    clock, provider = Clock(), FakeOAuthProvider()
     store, links = MemoryConnectionStore(), MemoryLinkStore()
     asked: list = []
 
@@ -591,7 +600,7 @@ async def test_a_sign_in_connect_stores_nothing_and_asks_no_rule() -> None:
 
 
 async def test_the_callback_without_a_sign_in_taker_reports_a_failure(tmp_path: Path) -> None:
-    clock, provider = Clock(), FakeProvider()
+    clock, provider = Clock(), FakeOAuthProvider()
     connections = Connections(
         connections=MemoryConnectionStore(), links=MemoryLinkStore(), providers={"okta": provider},
         sealer=FernetSealer([new_sealing_key()]), clock=clock, poll_s=0.001,

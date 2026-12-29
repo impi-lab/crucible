@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The servers connected, checked against their snapshots and called."""
 
 import asyncio
@@ -23,13 +27,13 @@ from crucible.mcp import (
 )
 from crucible.mcp.protocol import UNREACHABLE, HttpTransport, McpError, StdioTransport
 from crucible.ports.connections import AccessToken, ProviderAccount, TokenGrant
-from tests.fakes.mcp_http import ECHO as ECHO_WIRE
-from tests.fakes.mcp_http import WIPE as WIPE_WIRE
-from tests.fakes.mcp_http import FakeMcpHttp
+from crucible.testing.mcp_http import ECHO as ECHO_WIRE
+from crucible.testing.mcp_http import WIPE as WIPE_WIRE
+from crucible.testing.mcp_http import FakeMcpHttp
+from crucible.testing.mcp_stdio_server import STDIO_SERVER_SCRIPT
 from tests.test_mcp_tools import _Connections, _ctx
 
 ECHO, WIPE = ToolDefinition.from_wire(ECHO_WIRE), ToolDefinition.from_wire(WIPE_WIRE)
-STDIO_SERVER = str(Path(__file__).parent / "fakes" / "mcp_stdio_server.py")
 
 
 def _library(tmp_path: Path, *servers: McpServer, pinned: Mapping[str, list[ToolDefinition]] = {}) -> McpLibrary:
@@ -47,7 +51,7 @@ async def test_tools_come_from_the_snapshot_and_are_called_through_the_server(tm
     library = _library(
         tmp_path,
         McpServer("remote", url=http.url, headers={"Authorization": "Bearer ${MCP_REMOTE_TOKEN}"}, confirm=("wipe",)),
-        McpServer("local", command=sys.executable, args=(STDIO_SERVER,), trust="trusted"),
+        McpServer("local", command=sys.executable, args=(STDIO_SERVER_SCRIPT,), trust="trusted"),
         pinned={"remote": [ECHO, WIPE], "local": [ECHO]},
     )
     servers = McpServers(library, {"MCP_REMOTE_TOKEN": "t0k"})
@@ -295,7 +299,7 @@ async def test_a_server_that_says_its_tools_changed_is_rechecked_at_once(tmp_pat
     unasked; the running check acts on it without waiting for the timer."""
     library = _library(
         tmp_path,
-        McpServer("local", command=sys.executable, args=(STDIO_SERVER,), env={"FAKE_CHANGE_AFTER_LIST": "1"}),
+        McpServer("local", command=sys.executable, args=(STDIO_SERVER_SCRIPT,), env={"FAKE_CHANGE_AFTER_LIST": "1"}),
         pinned={"local": [ECHO, WIPE]},
     )
     servers = McpServers(library, {})
@@ -410,10 +414,11 @@ async def test_every_mcp_call_and_check_is_told(tmp_path: Path) -> None:
         await servers.start()
         assert [e for e in telemetry.events if isinstance(e, McpChecked)] == [McpChecked(server="remote", result="connected")]
         echo = next(t for t in servers.tools() if t.name == "mcp__remote__echo")
+        from crucible.ports.chat.directory import StaticDirectory
+        from crucible.testing.directory import SAMPLE_AGENTS
         from crucible.tools.base import ToolContext
-        from tests.test_tools import AGENTS, FakeDirectory
 
-        ctx = ToolContext(agent_name="assistant", directory=FakeDirectory(AGENTS))  # type: ignore[arg-type]
+        ctx = ToolContext(agent_name="assistant", directory=StaticDirectory(SAMPLE_AGENTS))  # type: ignore[arg-type]
         assert await echo.execute(ctx, {"text": "hi"}) == "echo: hi"
         missing = next(t for t in servers.tools() if t.name == "mcp__remote__wipe")
         http.tools = []  # the server forgets its tools: a call is a server-side error, is_error

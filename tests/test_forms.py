@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """open_form: Form (de)serialization, InteractionService, and the receiver dialog paths."""
 
 from dataclasses import replace
@@ -26,8 +30,8 @@ from crucible.ports.chat.types import (
     FormField,
 )
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.fakes.fake_chat import FakeChat
-from tests.fakes.presence import presence_of
+from crucible.testing.chat import FakeChat
+from crucible.testing.presence import presence_of
 
 
 def _form() -> Form:
@@ -262,8 +266,8 @@ async def test_submission_resolves_people_and_channels(tmp_path: Path) -> None:
                 assert resp.status == 200
 
         text = spy.submitted[0].text
-        assert "- Assignee: @roman (u-1)" in text  # id resolved, id kept
-        assert "- Reviewers: @roman (u-1), @roman (u-2)" in text
+        assert "- Assignee: @alice (u-1)" in text  # id resolved, id kept
+        assert "- Reviewers: @alice (u-1), @alice (u-2)" in text
         assert "- Channel: ~incidents (c-77)" in text
         assert "- Tags: a, b" in text
         assert "- Urgent: yes" in text  # MM sends a real boolean

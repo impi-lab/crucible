@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The ACP driver on Antigravity: the agent laid out as files, the session
 opened away from the project, a conversation carried on in a copy, and the
 runtime's own agent never run in place of the engine's."""
@@ -31,7 +35,7 @@ from crucible.runtimes.acp.permissions import is_engine_tool, tool_name
 from crucible.runtimes.acp.profiles import refusals
 from crucible.runtimes.acp.requests import requested_call
 from crucible.runtimes.common.session_notes import InMemorySessionNotes
-from tests.conftest import wait_until
+from crucible.testing.waiting import wait_until
 
 FAKE = Path(__file__).parent / "fakes" / "acp_agent.py"
 _SPEC: dict[str, Any] = dict(

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The callback receiver's secret path: the one thing standing in for a
 signature on a platform's callback."""
 
@@ -15,7 +19,7 @@ from crucible.interactions import (
 )
 from crucible.interactions.pending_ui import PendingUiRequests
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.fakes.presence import presence_of
+from crucible.testing.presence import presence_of
 from tests.test_commands import SinkSpy
 
 SECRET = "k2Xy8qLmN0pRsTuVwZ"

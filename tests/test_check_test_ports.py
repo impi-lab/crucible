@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """scripts/check_test_ports.py: what it calls a fixed port, and what it lets be."""
 
 import ast
@@ -64,3 +68,33 @@ def test_a_port_the_test_picked_is_refused(source: str) -> None:
 )
 def test_a_port_the_system_gave_or_no_bind_at_all_passes(source: str) -> None:
     assert _findings(source) == []
+
+
+def test_an_applications_own_server_is_known_by_the_name_it_was_given() -> None:
+    tree = ast.parse("async def test():\n    BrokerServer(policy)\n")
+    assert guard.fixed_binds(tree, {}) == []
+    assert [call.lineno for call in guard.fixed_binds(tree, {}, frozenset({"BrokerServer"}))] == [2]
+
+
+def test_a_directory_of_tests_is_checked_with_the_servers_named_for_it(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """An application's tests: no conftest of their own is needed, and the
+    servers that bind a default port are the ones it names."""
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_ok.py").write_text("async def test():\n    BrokerServer(policy, port=0)\n")
+    assert guard.main(["--requires-port=BrokerServer", str(tests)]) == 0
+    (tests / "test_default.py").write_text("async def test():\n    BrokerServer(policy)\n")
+    assert guard.main([str(tests)]) == 0  # nobody said this server binds a default
+    assert guard.main(["--requires-port=BrokerServer", str(tests)]) == 1
+    assert "tests/test_default.py:2: a server bound to a fixed port" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "argv", [["one", "two"], ["--requires=BrokerServer"], ["--fix"], ["/nowhere/that/exists"]],
+)
+def test_arguments_the_check_does_not_know_are_refused_not_passed(argv: list[str], tmp_path: Path) -> None:
+    (tmp_path / "one").mkdir()
+    (tmp_path / "two").mkdir()
+    assert guard.main([arg if arg.startswith(("-", "/")) else str(tmp_path / arg) for arg in argv]) == 2

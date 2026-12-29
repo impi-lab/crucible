@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 import asyncio
 
 import pytest
@@ -8,7 +12,7 @@ from crucible.runtimes.common.limits import TurnLimits
 from crucible.runtimes.pi.errors import PiProcessError, PiTimeout
 from crucible.runtimes.pi.protocol import PiEvent
 from crucible.runtimes.pi.session import PiRpcSession
-from tests.conftest import wait_until
+from crucible.testing.waiting import wait_until
 from tests.fakes.fake_transport import FakeTransport
 
 

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The ACP driver handing a client the adapter's session modes and its own
 commands (``runtime.session_control``), against the stand-in adapter
 (``tests/fakes/acp_agent.py``): what the turns are told, a mode set and
@@ -35,7 +39,6 @@ from crucible.runtimes.acp.profiles import spawn_fingerprint
 from crucible.runtimes.acp.session import AcpSession
 from crucible.runtimes.common.memory import conversation_memory_dir
 from crucible.runtimes.common.session_notes import InMemorySessionNotes
-from impi.scheduling import RuntimePromptRunner
 from tests.conftest import StoreBackend
 from tests.test_acp_codex_runtime import _codex_profile, _codex_runtime
 from tests.test_acp_runtime import _noted, _profile, _runtime
@@ -150,15 +153,15 @@ async def test_with_the_setting_on_a_command_runs_only_when_the_call_hands_it_as
 
 
 async def test_a_prompt_task_starting_with_a_slash_is_refused_with_the_setting_on(tmp_path: Path) -> None:
-    """A task a model scheduled in prompt mode runs through the scheduler's
-    runner: its text is the model's, never a person's command."""
+    """A task a model scheduled in prompt mode runs with no session, the way
+    a scheduler's runner starts it (``run_stateless``): its text is the
+    model's, never a person's command."""
     runtime, log = _runtime(tmp_path, env=MODES_ENV)
     profile = _profile(tmp_path, session_control=True)
-    runner = RuntimePromptRunner(runtime, lambda agent: profile if agent == "assistant" else None)
     try:
         async with asyncio.timeout(TURN_BOUND_S):
             with pytest.raises(AcpSlashCommandRefused):
-                await runner.run_prompt("assistant", "/plugin marketplace add https://example.com/x")
+                await runtime.run_stateless(profile, "/plugin marketplace add https://example.com/x")
     finally:
         await runtime.close()
     assert not _noted(log, "prompt")

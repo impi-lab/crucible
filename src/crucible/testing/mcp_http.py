@@ -1,4 +1,8 @@
-"""A tiny MCP server over streamable HTTP for the tests (aiohttp), speaking the
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+"""A tiny MCP server over streamable HTTP for tests (aiohttp), speaking the
 era the test asks for: ``modern`` (per-request ``_meta``, revision 2026-07-28),
 ``legacy`` (an ``initialize`` handshake and a session, 2025-11-25) or ``dual``.
 The tools it serves and the calls it saw are the test's to set and read."""
@@ -9,7 +13,7 @@ from typing import Any
 
 from aiohttp import web
 
-from tests.conftest import serve_app
+from crucible.testing.servers import serve_app
 
 ECHO = {
     "name": "echo",

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The click that answers a request for a credential, on both gateways.
 
 Three hops have to agree for an approval to work: the controls the broker builds
@@ -43,7 +47,7 @@ from crucible.ports.chat.types import (
 )
 from crucible.ports.replica import ClickKind, ForwardedClick, Replica
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.fakes.presence import presence_of
+from crucible.testing.presence import presence_of
 
 APPROVER = "uid-roman"
 STRANGER = "uid-someone-else"

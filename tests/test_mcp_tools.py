@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A server's tool as a tool of the engine."""
 
 from typing import Any
@@ -12,6 +16,7 @@ from crucible.mcp import (
     split_tool_name,
 )
 from crucible.mcp.protocol import CallResult, McpError
+from crucible.ports.chat.directory import StaticDirectory
 from crucible.ports.chat.types import CallPreview, CannotRun
 from crucible.ports.connections import (
     AccessToken,
@@ -21,8 +26,8 @@ from crucible.ports.connections import (
 )
 from crucible.ports.delegation import ON_BEHALF_OF_DIRECT_ATTRIBUTE
 from crucible.ports.turn import ONE_PERSONS_ATTRIBUTE, TurnScope
+from crucible.testing.directory import SAMPLE_AGENTS
 from crucible.tools.base import CAP_CONNECTIONS, ToolContext, ToolError
-from tests.test_tools import AGENTS, FakeDirectory
 
 ECHO = ToolDefinition("echo", "Echoes.", {"type": "object", "properties": {"text": {"type": "string"}}}, title="Echo")
 WIPE = ToolDefinition("wipe", "Wipes.", {"type": "object"}, annotations={"destructiveHint": True})
@@ -42,7 +47,7 @@ class _Calls:
 
 
 def _ctx(**over: Any) -> ToolContext:
-    return ToolContext(agent_name="assistant", directory=FakeDirectory(AGENTS), **over)  # type: ignore[arg-type]
+    return ToolContext(agent_name="assistant", directory=StaticDirectory(SAMPLE_AGENTS), **over)  # type: ignore[arg-type]
 
 
 def test_names_say_the_server_and_the_tool() -> None:

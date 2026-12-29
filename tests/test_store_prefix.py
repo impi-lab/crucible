@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A collection prefix on the server backend (crucible/store/mongo/base.py).
 
 Two engines on one database, or an engine beside an application's own

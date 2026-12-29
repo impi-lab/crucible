@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Where runtime code lives, checked mechanically.
 
 `crucible/runtimes/` holds a driver per runtime and, in `common/`, what every
@@ -32,7 +36,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RUNTIMES = ROOT / "packages" / "crucible" / "src" / "crucible" / "runtimes"
+RUNTIMES = ROOT / "src" / "crucible" / "runtimes"
 PACKAGE = "crucible.runtimes"
 COMMON = "common"
 

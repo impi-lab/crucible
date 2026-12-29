@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """In-process fake of the ChatClient port."""
 
 from crucible.ports.chat.types import (
@@ -49,7 +53,7 @@ class FakeChat:
         self.reactions.append((f"-{name}", ref.message_id))
 
     async def get_user_profile(self, user_id: str) -> UserProfile | None:
-        return UserProfile(username="roman", display_name="Roman")
+        return UserProfile(username="alice", display_name="Alice")
 
     async def resolve_channel(self, channel_id: str) -> str:
         return self.channel_names.get(channel_id, "")

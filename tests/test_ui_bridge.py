@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """WidgetUiBridge (concrete) + PendingUiRequests: the blocking round-trip."""
 
 import asyncio
@@ -8,8 +12,8 @@ from crucible.interactions.ui_bridge import WidgetUiBridge
 from crucible.ports.agent.ui import UiRequest
 from crucible.ports.chat.types import KIND_DM, Action, ConversationRef
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.conftest import wait_until
-from tests.fakes.presence import presence_of
+from crucible.testing.presence import presence_of
+from crucible.testing.waiting import wait_until
 
 
 class FakePoster:

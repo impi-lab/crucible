@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The ws gateway's protocol 2: a service that says hello follows its turns
 whole — journal events numbered across turns, deltas it was granted, catch-up
 by number, live cards — while a service that says nothing keeps protocol 1
@@ -31,7 +35,7 @@ from crucible.ports.chat.types import Action, ApprovalCard, ConversationRef
 from crucible.runtimes.pi.profiles import PiProfile
 from crucible.runtimes.pi.session import PiResult
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.conftest import wait_until
+from crucible.testing.waiting import wait_until
 
 PROFILE = PiProfile(name="helper", config_dir=Path("agents/helper"), timeout=5.0)
 THOUGHT = "SECRET-REASONING-91c2"

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The listings a server gives each person, kept a while: when one is taken
 anew, what stands when the server does not answer, and what forgets one."""
 

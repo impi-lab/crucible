@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The confirmation a tool declares, enforced by the server (interactions/toolgate.py).
 
 The gate that matters is this one. The runtime's extension asks before it makes
@@ -18,6 +22,7 @@ from typing import Any
 import aiohttp
 import pytest
 
+from crucible import builtin_tools, python_runs
 from crucible.approvals import (
     ANSWER_DENY,
     ANSWER_ONCE,
@@ -47,7 +52,7 @@ from crucible.ports.tool_policy import Refuse, ToolCall
 from crucible.store.base import KIND_TOOL
 from crucible.store.sql import SqlStore, sqlite_url
 from crucible.tools.base import CAP_CONFIRMATION, Tool, ToolContext
-from crucible.tools.registry import ToolRegistry
+from crucible.tools.registry import ToolRegistry, build_registry
 from crucible.tools.runner import (
     DECLINED_ERROR,
     NO_APPROVER_ERROR,
@@ -57,7 +62,6 @@ from crucible.tools.runner import (
 )
 from crucible.tools.server import ToolServer
 from crucible.tools.wiring import ToolWiring, _gate_tools
-from impi.engine_tools import engine_tool_registry
 
 AGENTS = [
     AgentInfo(name="assistant", role="r", description="", username="assistant", user_id="bot-1")
@@ -622,7 +626,7 @@ def test_arguments_cannot_forge_the_question(hostile: str) -> None:
 def _wiring(tmp_path: Path, **flags) -> ToolWiring:
     return ToolWiring(
         ToolSettings(enabled=True, server_host="127.0.0.1", server_port=8422, max_grant_s=900),
-        registry=engine_tool_registry(),
+        registry=build_registry(builtin_tools, python_runs),
         data_dir=str(tmp_path), interactivity_on=True, **flags,
     )
 

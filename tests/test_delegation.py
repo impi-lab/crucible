@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Handing a task to another agent through the engine: a turn of that agent
 on the task alone, its answer back as a turn of the asker's; the tools ask,
 ask after and call off."""
@@ -105,10 +109,10 @@ from crucible.store.base import (
     derive_runtime_session_id,
 )
 from crucible.store.sql import SqlStore, sqlite_url
+from crucible.testing.chat import FakeChat
+from crucible.testing.waiting import wait_until
 from crucible.tools.base import CAP_DELEGATION, CAP_READ_LATER, ToolContext, ToolError
 from crucible.turns import TurnRegistry
-from tests.conftest import wait_until
-from tests.fakes.fake_chat import FakeChat
 
 AGENTS = StaticDirectory([
     AgentInfo("assistant", "assistant", "knows the people", "corp-assistant", "uid-a", model="corp/private-llm"),

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """What every store of the MCP authorization server's records must do: the
 single-use code, the conditional rotation, the lookup by either refresh token.
 Run against each backend this environment can reach."""
@@ -9,8 +13,8 @@ from pathlib import Path
 import pytest
 
 from crucible.ports.mcp_grants import McpAuthRequest, McpGrant
+from crucible.testing.sql import legacy_sqlite
 from tests.conftest import BACKENDS, backend_for
-from tests.fakes.sql import legacy_sqlite
 
 T0 = "2026-10-10T12:00:00+00:00"
 T1 = "2026-10-10T12:10:00+00:00"

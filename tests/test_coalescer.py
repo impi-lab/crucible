@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """MessageCoalescer: a burst on one conversation folds into fewer turns."""
 
 import asyncio
@@ -7,8 +11,8 @@ import pytest
 from crucible.flows.coalescer import MessageCoalescer
 from crucible.ports.chat.flow import TurnOutcome, TurnStop
 from crucible.ports.chat.types import KIND_DM, ConversationRef, IncomingMessage
-from tests.conftest import wait_until
-from tests.fakes.fake_chat import FakeChat
+from crucible.testing.chat import FakeChat
+from crucible.testing.waiting import wait_until
 
 
 class SlowFlow:

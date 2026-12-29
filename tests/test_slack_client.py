@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """SlackChatClient over a fake AsyncWebClient (offline; no network)."""
 
 import pytest
@@ -11,7 +15,7 @@ from crucible.ports.chat.types import (
     FormField,
     OutgoingFile,
 )
-from tests.fakes.slack import FakeWeb
+from crucible.testing.slack import FakeWeb
 
 
 def _sc(web) -> SlackChatClient:

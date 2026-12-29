@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The ACP driver's parts without a process: the profile built from the neutral
 spec and what it refuses, the Claude adapter's translation of the port's words,
 and the permission rule."""
@@ -31,6 +35,12 @@ from crucible.runtimes.acp.permissions import (
     choose_permission,
     is_engine_tool,
     tool_name,
+)
+from crucible.runtimes.acp.testing import (
+    FAKE_CLAUDE_CLI,
+    FAKE_CODEX_CLI,
+    staged_claude_adapter,
+    staged_codex_adapter,
 )
 from crucible.runtimes.common.homes import (
     HOME_MODE,
@@ -278,51 +288,15 @@ def test_a_profile_is_a_plain_record(tmp_path: Path) -> None:
 # --- the CLI beside the adapter, and whether the agent is signed in ----------------
 
 
-def _staged_adapter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, cli: str = "") -> Path:
-    """A node_modules the way npm lays the adapter out: the adapter package with
-    its bin, and the SDK's platform package with the ``claude`` binary."""
-    import json
-    import os
-
-    root = tmp_path / "node_modules"
-    adapter = root / "@agentclientprotocol" / "claude-agent-acp"
-    (adapter / "dist").mkdir(parents=True)
-    (adapter / "package.json").write_text(json.dumps({"name": "@agentclientprotocol/claude-agent-acp", "version": "0.115.0"}))
-    (adapter / "dist" / "index.js").write_text("#!/usr/bin/env node\n")
-    (root / ".bin").mkdir()
-    (root / ".bin" / "claude-agent-acp").symlink_to(adapter / "dist" / "index.js")
-    (adapter / "dist" / "index.js").chmod(0o755)
-    if cli:
-        platform = root / "@anthropic-ai" / "claude-agent-sdk-linux-x64"
-        platform.mkdir(parents=True)
-        (platform / "claude").write_text(cli)
-        (platform / "claude").chmod(0o755)
-    monkeypatch.setenv("PATH", f"{root / '.bin'}{os.pathsep}{os.environ['PATH']}")
-    return root
-
-
-FAKE_CLI = """#!/bin/sh
-# claude auth status --json, as the real one answers: a key in the environment
-# is a way in, a credentials file in the home is a subscription, else nothing
-# (and exit 1, as the real one does when nobody is signed in).
-[ "$1 $2 $3" = "auth status --json" ] || { echo "unexpected: $*" >&2; exit 2; }
-if [ -n "$ANTHROPIC_API_KEY" ]; then echo '{"loggedIn": true, "authMethod": "api_key", "apiProvider": "firstParty"}'; exit 0; fi
-if [ -f "$CLAUDE_CONFIG_DIR/.credentials.json" ]; then
-  echo '{"loggedIn": true, "authMethod": "claude.ai", "subscriptionType": "max", "email": "nobody@example.invalid"}'; exit 0
-fi
-echo '{"loggedIn": false, "authMethod": "none"}'; exit 1
-"""
-
-
 def test_the_cli_is_found_beside_the_adapter_or_assumed_on_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from crucible.runtimes.acp.adapters.claude import cli_path
     from crucible.runtimes.common.packages import installed_package_version
 
-    root = _staged_adapter(tmp_path, monkeypatch, cli=FAKE_CLI)
+    root = staged_claude_adapter(tmp_path, monkeypatch, cli=FAKE_CLAUDE_CLI)
     assert cli_path("claude-agent-acp") == str(root / "@anthropic-ai" / "claude-agent-sdk-linux-x64" / "claude")
     assert installed_package_version("claude-agent-acp") == "0.115.0"
     # An adapter without its platform package, or none installed: the CLI on PATH, by name.
-    bare = _staged_adapter(tmp_path / "bare", monkeypatch)
+    bare = staged_claude_adapter(tmp_path / "bare", monkeypatch)
     assert bare.is_dir() and cli_path("claude-agent-acp") == "claude"
     assert cli_path("no-such-adapter") == "claude" and installed_package_version("no-such-adapter") == ""
 
@@ -336,7 +310,7 @@ def test_auth_status_reads_the_clis_answer_and_never_raises(tmp_path: Path, monk
         cli_path,
     )
 
-    _staged_adapter(tmp_path, monkeypatch, cli=FAKE_CLI)
+    staged_claude_adapter(tmp_path, monkeypatch, cli=FAKE_CLAUDE_CLI)
     cli = cli_path("claude-agent-acp")
     home = tmp_path / "home"
     home.mkdir()
@@ -607,42 +581,6 @@ def test_a_codex_call_is_named_by_its_kind_and_the_engines_by_its_title() -> Non
     assert adapter.model_named({"quota": {}}) == "" and adapter.model_named(None) == ""
 
 
-def _staged_codex(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, cli: str = "") -> Path:
-    """A node_modules the way npm lays the Codex adapter out: the adapter
-    package with its bin, and ``@openai/codex`` with its own beside it."""
-    import os
-
-    root = tmp_path / "node_modules"
-    adapter = root / "@agentclientprotocol" / "codex-acp"
-    (adapter / "dist").mkdir(parents=True)
-    (adapter / "package.json").write_text(json.dumps({"name": "@agentclientprotocol/codex-acp", "version": "2.16.1"}))
-    (adapter / "dist" / "index.js").write_text("#!/usr/bin/env node\n")
-    (adapter / "dist" / "index.js").chmod(0o755)
-    (root / ".bin").mkdir()
-    (root / ".bin" / "codex-acp").symlink_to(adapter / "dist" / "index.js")
-    if cli:
-        codex = root / "@openai" / "codex" / "bin"
-        codex.mkdir(parents=True)
-        (codex / "codex.js").write_text(cli)
-        (codex / "codex.js").chmod(0o755)
-    monkeypatch.setenv("PATH", f"{root / '.bin'}{os.pathsep}{os.environ['PATH']}")
-    return root
-
-
-FAKE_CODEX_CLI = """#!/bin/sh
-# codex login status, as the real one answers on its stderr: a ChatGPT sign-in
-# or a stored key in the home, else "Not logged in" and exit 1. A key in the
-# environment is not a sign-in to it.
-[ "$1 $2" = "login status" ] || { echo "unexpected: $*" >&2; exit 2; }
-echo "WARNING: proceeding, even though we could not create PATH aliases" >&2
-case "$(cat "$CODEX_HOME/auth.json" 2>/dev/null)" in
-  chatgpt) echo "Logged in using ChatGPT" >&2; exit 0 ;;
-  key) echo "Logged in using an API key - sk-proj-***ABCD" >&2; exit 0 ;;
-esac
-echo "Not logged in" >&2; exit 1
-"""
-
-
 def test_codexs_cli_is_found_beside_the_adapter_and_says_who_is_signed_in(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     from crucible.runtimes.acp.adapters.codex import (
         AUTH_API_KEY,
@@ -652,7 +590,7 @@ def test_codexs_cli_is_found_beside_the_adapter_and_says_who_is_signed_in(tmp_pa
         cli_path,
     )
 
-    root = _staged_codex(tmp_path, monkeypatch, cli=FAKE_CODEX_CLI)
+    root = staged_codex_adapter(tmp_path, monkeypatch, cli=FAKE_CODEX_CLI)
     cli = cli_path("codex-acp")
     assert cli == str(root / "@openai" / "codex" / "bin" / "codex.js")
     home = tmp_path / "home"

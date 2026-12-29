@@ -1,5 +1,9 @@
-"""The chat platforms are extras of the library (crucible[slack],
-crucible[mattermost]): the gateways beside them load neither platform's
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+"""The chat platforms are extras of the library (crucible-kit[slack],
+crucible-kit[mattermost]): the gateways beside them load neither platform's
 library, and asking the factory for a platform that is not installed says
 which extra to install. Imports are measured in a fresh interpreter, where
 nothing an earlier test loaded is in ``sys.modules``."""
@@ -87,7 +91,7 @@ def test_a_platform_that_is_not_installed_names_its_extra(kind: str, library: st
     """)
     assert result.returncode == 0, result.stderr
     assert result.stdout.startswith(
-        f"ImportError the {kind} gateway needs crucible[{kind}]: pip install 'crucible[{kind}]'"
+        f"ImportError the {kind} gateway needs crucible-kit[{kind}]: pip install 'crucible-kit[{kind}]'"
     ), result.stdout
 
 
@@ -99,4 +103,4 @@ def test_a_module_of_the_library_that_fails_to_import_is_not_blamed_on_the_extra
     with pytest.raises(ModuleNotFoundError) as caught:
         factory.create("assistant", GatewayConfig(kind="slack"))
     assert caught.value.name == "crucible.gateways.slack.no_such_module"
-    assert "crucible[slack]" not in str(caught.value)
+    assert "crucible-kit[slack]" not in str(caught.value)

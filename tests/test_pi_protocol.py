@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 import base64
 import json
 from pathlib import Path
@@ -195,7 +199,7 @@ def test_a_proxied_models_ref_is_spelled_for_the_process_and_read_back_for_the_e
     assert unproxied_ref("openai/gpt-5") == "openai/gpt-5" and unproxied_ref("") == ""
     assert _model_of_message({"provider": "openai-via-engine", "model": "gpt-5"}) == "openai/gpt-5"
     # The extension spells the same suffix.
-    source = (Path(__file__).parents[1] / "packages/crucible/src/crucible/runtimes/pi/extension/modelproxy.ts").read_text()
+    source = (Path(__file__).parents[1] / "src/crucible/runtimes/pi/extension/modelproxy.ts").read_text()
     assert f'PROXIED_SUFFIX = "{PROXIED_PROVIDER_SUFFIX}"' in source
     # ...and sends what the tool server's doors read: the agent's token, the session, its proof.
     for header, variable in (("X-Tool-Token", "TOOL_TOKEN"), ("X-Runtime-Session", "RUNTIME_SESSION_ID"), ("X-Session-Proof", "TOOL_SESSION_PROOF")):

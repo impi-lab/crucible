@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 from pathlib import Path
 
 import pytest
@@ -777,3 +781,13 @@ def test_a_pi_agent_naming_codemode_is_not_built(over) -> None:
     spec = AgentSpec(name="assistant", display_name="A", role="r", description="d", profile_dir=Path("/x"), **over)
     with pytest.raises(ValueError, match="codemode is not offered .* run_python"):
         build_pi_profile(spec)
+
+
+def test_the_loader_takes_a_whole_servers_tools_and_no_other_pattern(tmp_path: Path) -> None:
+    _write_agent(tmp_path, "assistant", GOOD_YAML.replace("tools: [list_agents]", "tools: [read, mcp__github__*, mcp__stands__list]"))
+    spec = FsProfileStore(tmp_path, library=None).get("assistant")
+    assert spec.tools == ("read", "mcp__github__*", "mcp__stands__list")
+    for entry in ("mcp__*", "mcp__GitHub__*", "list_*", "mcp__github__*x"):
+        _write_agent(tmp_path / entry.replace("*", "s"), "assistant", GOOD_YAML.replace("[list_agents]", f"[{entry}]"))
+        with pytest.raises(ProfileError, match="name each tool"):
+            FsProfileStore(tmp_path / entry.replace("*", "s"), library=None).get("assistant")

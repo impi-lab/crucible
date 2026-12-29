@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The ticker, on a clock we control and a real store.
 
 Everything here is about the four decisions a tick can make and the accounting
@@ -47,7 +51,7 @@ from crucible.store.base import (
     TaskRunRecord,
 )
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.conftest import wait_until
+from crucible.testing.waiting import wait_until
 
 START = datetime(2026, 8, 8, 9, 0, tzinfo=timezone.utc)
 

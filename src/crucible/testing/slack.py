@@ -1,6 +1,10 @@
-"""Doubles for the Slack side, shared by the client, gateway, interaction and
-broker tests: a Web API that records calls, and a poster that records the
-modals it opened. The sink and the dispatcher are neutral: tests/fakes/dispatch.py."""
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+"""Doubles for the Slack side, for the tests of a client, a gateway or an
+application's own handlers: a Web API that records calls, an app that records
+what was registered on it, and a poster that records the modals it opened."""
 
 from slack_sdk.errors import SlackApiError
 

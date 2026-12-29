@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Rendering a card a human decides from (crucible/approvals/card.py).
 
 The card is the whole of the human-in-the-loop, and everything interesting on it
@@ -8,6 +12,7 @@ structure to the card, rather than only content?
 
 import pytest
 
+from crucible.approvals import humanize
 from crucible.approvals.card import render_card
 from crucible.containment import (
     code_block,
@@ -320,3 +325,12 @@ def test_the_blocks_language_rides_the_fence_and_only_a_word_may() -> None:
     for hostile in ("groovy `", "a b", "x\ny", "", "ä"):
         assert fence_language(hostile) == ""
     assert fence_language("c++") == "c++" and fence_language("objective-c") == "objective-c"
+
+
+def test_durations_read_the_way_a_person_says_them() -> None:
+    assert humanize(60) == "1 min"
+    assert humanize(300) == "5 min"
+    assert humanize(900) == "15 min"
+    assert humanize(3600) == "1 hour"
+    assert humanize(7200) == "2 hours"
+    assert humanize(45) == "45s"

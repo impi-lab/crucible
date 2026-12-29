@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Inline Markdown as Slack rich text (``crucible.gateways.slack.rich_text``)."""
 
 from crucible.gateways.slack.rich_text import rich_text_cell, rich_text_elements

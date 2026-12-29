@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """SlackGateway: the message decision, attachments, and the seam to its
 interactive half (offline).
 
@@ -17,7 +21,7 @@ from slack_bolt.async_app import AsyncApp
 from crucible.attachments import AttachmentStore
 from crucible.gateways.slack.gateway import SlackGateway
 from crucible.gateways.slack.interactions import SlackInteractions
-from tests.conftest import wait_until
+from crucible.testing.waiting import wait_until
 from tests.fakes.dispatch import FakeDispatcher, FakeSink
 
 OWN = "UBOT"

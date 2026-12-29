@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The page a provider sends the person back to."""
 
 import logging
@@ -13,16 +17,20 @@ from crucible.connections.callback import (
     CallbackServer,
 )
 from crucible.connections.sealing import FernetSealer, new_sealing_key
-from tests.conftest import free_port
-from tests.fakes.connections import MemoryConnectionStore, MemoryLinkStore
-from tests.test_connections import FakeProvider, Refuse
+from crucible.testing.connections import (
+    FakeOAuthProvider,
+    MemoryConnectionStore,
+    MemoryLinkStore,
+)
+from crucible.testing.servers import free_port
+from tests.test_connections import Refuse
 
 
 def _oauth_callback_url(server: CallbackServer) -> str:
     return f"http://127.0.0.1:{server.port}/oauth/callback"
 
 
-async def _serve(provider: FakeProvider, *, start_again: str | None = None, **over) -> tuple[Connections, CallbackServer]:
+async def _serve(provider: FakeOAuthProvider, *, start_again: str | None = None, **over) -> tuple[Connections, CallbackServer]:
     service = Connections(
         connections=MemoryConnectionStore(), links=MemoryLinkStore(), providers={"gitlab": provider},
         sealer=FernetSealer([new_sealing_key()]), **over,
@@ -41,7 +49,7 @@ async def _get(server: CallbackServer, params: dict) -> tuple[int, str, dict]:
 
 
 async def test_a_connect_comes_back_and_is_finished(caplog: pytest.LogCaptureFixture) -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service, server = await _serve(provider)
     try:
         state, code = provider.consent(await service.begin("mattermost:u1", "gitlab"))
@@ -57,7 +65,7 @@ async def test_a_connect_comes_back_and_is_finished(caplog: pytest.LogCaptureFix
 
 
 async def test_a_declined_consent_spends_the_link() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service, server = await _serve(provider)
     try:
         state, code = provider.consent(await service.begin("mattermost:u1", "gitlab"))
@@ -70,7 +78,7 @@ async def test_a_declined_consent_spends_the_link() -> None:
 
 
 async def test_an_account_the_rule_refuses_is_named_and_escaped() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service, server = await _serve(provider, policy=Refuse("its email is not yours"))
     try:
         hostile = ProviderAccount(id="1", username="<script>x</script>", email="e@example.com")
@@ -83,7 +91,7 @@ async def test_an_account_the_rule_refuses_is_named_and_escaped() -> None:
 
 
 async def test_a_provider_that_cannot_answer_asks_for_another_try() -> None:
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     provider.identify_error = ProviderUnavailable("down")
     service, server = await _serve(provider)
     try:
@@ -95,7 +103,7 @@ async def test_a_provider_that_cannot_answer_asks_for_another_try() -> None:
 
 
 async def test_a_request_that_is_no_connect_is_turned_away() -> None:
-    _, server = await _serve(FakeProvider())
+    _, server = await _serve(FakeOAuthProvider())
     try:
         assert (await _get(server, {}))[0] == 400
         assert (await _get(server, {"state": "s"}))[0] == 400
@@ -105,7 +113,7 @@ async def test_a_request_that_is_no_connect_is_turned_away() -> None:
 
 
 async def test_a_page_that_did_not_connect_says_where_to_start_again() -> None:
-    _, server = await _serve(FakeProvider(), start_again="Press Connect in the chat.")
+    _, server = await _serve(FakeOAuthProvider(), start_again="Press Connect in the chat.")
     try:
         status, page, _ = await _get(server, {"state": "never-issued", "code": "c"})
         assert status == 400 and "Press Connect in the chat." in page
@@ -144,7 +152,7 @@ async def test_the_application_draws_the_page_and_the_flow_keeps_its_headers() -
         async def form(self, form, request: web.Request) -> web.StreamResponse:
             raise AssertionError("no credential provider here")
 
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = Connections(
         connections=MemoryConnectionStore(), links=MemoryLinkStore(), providers={"gitlab": provider},
         sealer=FernetSealer([new_sealing_key()]),
@@ -216,7 +224,7 @@ def _csrf_of(page: str) -> str:
 
 
 async def test_a_credential_is_entered_into_the_form_and_connects(caplog: pytest.LogCaptureFixture) -> None:
-    from tests.test_connections import FakeCredentialProvider
+    from crucible.testing.connections import FakeCredentialProvider
 
     provider = FakeCredentialProvider()
     service, server = await _serve_credential(provider)
@@ -238,7 +246,7 @@ async def test_a_credential_is_entered_into_the_form_and_connects(caplog: pytest
 
 
 async def test_a_form_without_a_credential_is_drawn_again_and_one_without_its_secret_is_refused() -> None:
-    from tests.test_connections import FakeCredentialProvider
+    from crucible.testing.connections import FakeCredentialProvider
 
     service, server = await _serve_credential(FakeCredentialProvider())
     try:
@@ -261,7 +269,7 @@ async def test_a_form_without_a_credential_is_drawn_again_and_one_without_its_se
 
 async def test_the_applications_page_draws_the_form_too() -> None:
     from crucible.connections import CredentialForm
-    from tests.test_connections import FakeCredentialProvider
+    from crucible.testing.connections import FakeCredentialProvider
 
     drawn: list[CredentialForm] = []
 
@@ -304,7 +312,7 @@ async def test_the_applications_page_may_carry_the_person_on_with_a_redirect_and
         async def form(self, form, request: web.Request) -> web.StreamResponse:
             raise AssertionError("no credential provider here")
 
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = Connections(
         connections=MemoryConnectionStore(), links=MemoryLinkStore(), providers={"gitlab": provider},
         sealer=FernetSealer([new_sealing_key()]),
@@ -325,7 +333,7 @@ async def test_the_applications_page_may_carry_the_person_on_with_a_redirect_and
 
 async def test_the_callback_says_the_port_it_was_given(caplog: pytest.LogCaptureFixture) -> None:
     service = Connections(
-        connections=MemoryConnectionStore(), links=MemoryLinkStore(), providers={"gitlab": FakeProvider()},
+        connections=MemoryConnectionStore(), links=MemoryLinkStore(), providers={"gitlab": FakeOAuthProvider()},
         sealer=FernetSealer([new_sealing_key()]),
     )
     server = CallbackServer(service, host="127.0.0.1", port=0)

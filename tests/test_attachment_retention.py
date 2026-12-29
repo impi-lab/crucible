@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A conversation's files live as long as the conversation: forgotten with it,
 or when it has been idle for the retention."""
 
@@ -17,7 +21,7 @@ from crucible.attachment_retention import (
 from crucible.attachments import AttachmentStore, IncomingFile
 from crucible.ports.chat.types import KIND_DM
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.fakes.sql import run_sql
+from crucible.testing.sql import run_sql
 
 
 async def _age(store: SqlStore, conversation_id: str, days: int) -> None:

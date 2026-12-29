@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Tasks, runs and the heartbeat, asked of every backend (crucible/store/base.py).
 
 The claim protocol carries the reliability guarantee, so most of this file is
@@ -28,8 +32,8 @@ from crucible.store.base import (
     TaskRunRecord,
 )
 from crucible.store.sql import SqlStore, sqlite_url
+from crucible.testing.sql import legacy_sqlite
 from tests.conftest import StoreBackend
-from tests.fakes.sql import legacy_sqlite
 
 T0 = "2026-08-08T09:00:00+00:00"
 T1 = "2026-08-08T09:15:00+00:00"

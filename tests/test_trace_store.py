@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A turn's tool calls, asked of every backend (crucible/store/base.py).
 
 The widget that shows them is clicked minutes or a restart after the turn, so

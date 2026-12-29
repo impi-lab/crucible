@@ -10,17 +10,17 @@ this is the shape. For a much smaller one, read `ward`
 client, the approval primitive, the interaction receiver and the store, and no
 runtime at all — an app on this library does not have to run agents.
 
-**Installing it.** `pip install crucible` brings the engine's own transports
+**Installing it.** `pip install crucible-kit` brings the engine's own transports
 (ws, http, mcp), the runtime drivers, the tools and SQLite. The rest is an
-extra, named when you install: `crucible[slack]` and `crucible[mattermost]`
+extra, named when you install: `crucible-kit[slack]` and `crucible-kit[mattermost]`
 for the chat platforms (Bolt and the Slack SDK; `mattermostautodriver`),
 `mongo`, `postgres` or `mysql` for another store, `connections` for people's
 accounts, `run-python` for `run_python`, `otel` for OTLP tracing — say
-`pip install 'crucible[slack,run-python]'`. `import crucible.gateways` loads
+`pip install 'crucible-kit[slack,run-python]'`. `import crucible.gateways` loads
 no chat platform: `GatewayFactory` loads a platform's adapter the first time
 an agent is given that gateway, and without its extra that raises
-`ImportError: the slack gateway needs crucible[slack]: pip install
-'crucible[slack]' (No module named 'slack_bolt')`. Importing
+`ImportError: the slack gateway needs crucible-kit[slack]: pip install
+'crucible-kit[slack]' (No module named 'slack_bolt')`. Importing
 `crucible.gateways.slack` or `crucible.gateways.mattermost` yourself (a Slack
 app of your own, `MattermostCallbackCodec`) needs the extra too.
 
@@ -371,7 +371,7 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
 - **Programs over your tools.** Name `crucible.python_runs` to
   `build_registry` (and install crucible's `run-python` extra) and an agent
   naming `run_python` can write a program that calls its tools itself
-  ([creating-agents.md](creating-agents.md) "Programs over many records").
+  ([creating-agents.md](../../../docs/creating-agents.md) "Programs over many records").
   A program calls only tools that declare `read_only = True`: a call that
   changes nothing, asks nobody and reaches nobody — stricter than
   `destructive = False`, which a tool asking a person also is. Say it of your
@@ -445,7 +445,7 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
   starts a process: `PiRuntime(mechanism=…)` (or `LocalHost(mechanism=…)`
   under `hosts=` of your own), `AcpRuntime(mechanism=…)` and
   `ToolWiring.build_runner(confinement_mechanism=…)`; left out anywhere,
-  processes there run under Landlock ([gvisor.md](gvisor.md)). A confined process
+  processes there run under Landlock ([gvisor.md](../../../docs/gvisor.md)). A confined process
   reads the model credential and cannot write it, so it cannot refresh an
   expiring OAuth login: run
   `AuthRefresher(program=...).run()` (`crucible.runtimes.pi.auth_refresh`)
@@ -529,7 +529,7 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
   refusals stand before none of its built-ins' calls (nor the allowlist
   before a built-in the runtime cannot leave out, Codex's patch tool), and
   the driver logs a WARNING
-  ([creating-agents.md](creating-agents.md#what-turning-it-on-costs)).
+  ([creating-agents.md](../../../docs/creating-agents.md#what-turning-it-on-costs)).
   `RuntimeRouter(session_notes=)` forgets a conversation's note on a reset
   whichever driver did it.
   `build_runtime(session_notes=)` and `memory_forgetter(session_notes=)` are
@@ -540,7 +540,7 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
   model and repeats. `FsProfileStore(default_fallback_models=…,
   fallback_models_override=…)` gives every agent a list and an operator a
   per-agent say; `crucible.ports.agent.model_ref.check_model_ref` is the
-  format's one check. See [runtime-notes.md](runtime-notes.md) for what
+  format's one check. See [runtime-notes.md](../../../docs/runtime-notes.md) for what
   moves a turn on and what does not.
 - **Getting the runtime's storage ready at startup.** Make `os.umask(0o077)`
   the first line of `main()`, before anything creates a file, so what the
@@ -679,7 +679,7 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
   `ConversationProfile(profile, model, credential)`: the profile for the
   process, the model it runs on and what the model is called with
   (`CREDENTIAL_PLATFORM`, the deployment's key; `connection:<provider>`, the
-  person's own account, [creating-agents.md](creating-agents.md) "Models a
+  person's own account, [creating-agents.md](../../../docs/creating-agents.md) "Models a
   conversation may run on"). A model on a person's account takes the tools
   `runtime.tools_by_credential` allows such a conversation, narrowed with the
   entitlement's own, and falls back to nothing unless
@@ -697,7 +697,7 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
   turn's scope (`TurnScope.credential`) — and in a conversation that is one
   person's; `EntitledProfiles` puts the route into such a conversation's process
   environment (`RUNTIME_MODEL_PROXY`) and refuses the model when the proxy is
-  off ([connections.md](connections.md) "A model on the person's account").
+  off ([connections.md](../../../docs/connections.md) "A model on the person's account").
   **Tools the model is not told about until it asks.** Every tool a
   conversation has is declared to the model, with its description and its
   schema, on every call — fifty tools are a page of the model's window each
@@ -750,7 +750,7 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
   no session of theirs — so the rule decides whether a run in their name
   counts as them. A `prompt`-mode task runs no turn (the runtime answers a
   prompt and the result is delivered) and is never put to the rule; it acts
-  with the deployment's credential alone, as [tasks.md](tasks.md) says.
+  with the deployment's credential alone, as [tasks.md](../../../docs/tasks.md) says.
 
   **Clicks are asked the same rule — hand it to the interactions too.**
   `InteractionWiring(..., admission=<the same rule>)` — behind
@@ -782,7 +782,7 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
   token is a sign-in again, not a refresh; and `ConnectionOwner.owner_of`
   compares the account the provider names with the chat user's own facts (an
   email) so the sign-in is bound to the person who wrote. Nothing of the
-  provider's name reaches the engine ([connections.md](connections.md)).
+  provider's name reaches the engine ([connections.md](../../../docs/connections.md)).
 - **A word to one person.** A chat client may implement `WhisperedNotices`
   (`crucible.ports.chat.client`): `whisper_notice(ref, user_id, text, *,
   code, link, label)` — a notice seen by that person alone, with a link they
@@ -793,7 +793,7 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
   the flow then says the text in the open with `post_notice` and keeps the
   link to itself, with a warning in the log — and does the same when the
   whisper fails: on Mattermost the bot needs the `create_post_ephemeral`
-  permission ([creating-agents.md](creating-agents.md)), and without it the
+  permission ([creating-agents.md](../../../docs/creating-agents.md)), and without it the
   person still gets the sentence, in the open. `ChatAdmin.post_ephemeral` is
   the tools' plain ephemeral post and knows neither code nor link.
 - **One agent hands another a task.** The `delegate`, `delegation_status`
@@ -993,7 +993,7 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
   `until` it starts the turn itself with a report that nothing happened. The
   rows, the lease and the catch-up after a restart are the scheduler's
   already, so a watch survives what a task survives
-  ([tasks.md](tasks.md)). **Among replicas** hand the scheduler `replica=`
+  ([tasks.md](../../../docs/tasks.md)). **Among replicas** hand the scheduler `replica=`
   and `replicas=` too: a run names the replica running it and is lost with
   that replica's lease, checked every tick, never with another's restart; and
   `owns=` — `async (TaskRecord) -> bool`, asked before a due task is claimed —
@@ -1036,10 +1036,10 @@ WebSocket/socket loop, and tears them down on exit — see `impi/app.py`'s `run`
   itself: a `/summarize` handler that reads the thread through `ChatClient`,
   runs one stateless call, and posts the result with `ChatAdmin.post_ephemeral`.
   Deterministic where a turn depends on the model choosing a tool, and it leaves
-  the agent's session untouched. Worked example: [commands.md](commands.md).
+  the agent's session untouched. Worked example: [commands.md](../../../docs/commands.md).
 - **Built-ins see the profile dir.** The runtime process's cwd is the agent's
   profile directory; data outside it is reachable by absolute paths or your own
-  typed tools — see [runtime-notes.md](runtime-notes.md) "Built-in tools & the
+  typed tools — see [runtime-notes.md](../../../docs/runtime-notes.md) "Built-in tools & the
   working directory". A standalone app can also pass `cwd=` per turn on
   `run_stateful` for checkout-scoped runs (a resolved path; with the profile's
   `project_instructions` on, the prompt says what the folder's instructions are).
@@ -1301,7 +1301,7 @@ credential, is another user's credential.
   would carry and hands it to `RuntimeControl.join_turn`; the model reads it before
   its next call (after the tool calls in flight, or after the answer it is
   writing — at once, where the runtime cuts that answer short:
-  [runtime-notes.md](runtime-notes.md)) and the turn goes on to answer it. The flow posts what the model had
+  [runtime-notes.md](../../../docs/runtime-notes.md)) and the turn goes on to answer it. The flow posts what the model had
   written before the read as an answer of its own (`Answered`), asks the
   model to wrap up again if the turn is already past its wrap-up time (the clock
   stays the turn's), and a message the turn ends without reading comes
@@ -1475,7 +1475,7 @@ credential, is another user's credential.
   does — and the tool gate marks it waiting while a confirmation card is up
   (Slack: the session `suspended`, its own status for "cannot go on until the
   user intervenes") and busy again once it is answered.
-- **Tools from MCP servers.** `crucible.mcp` ([mcp.md](mcp.md)) is a source
+- **Tools from MCP servers.** `crucible.mcp` ([mcp.md](../../../docs/mcp.md)) is a source
   of tools for the registry (`connect_hint=` is what a tool tells the model to
   tell a person whose account is missing, in your words — where to connect in
   your application): `mcp = McpServers(McpLibrary(Path(agents) /
@@ -1556,7 +1556,7 @@ credential, is another user's credential.
   `Telemetries(a, b)` — and hand the same instance to all of them. None of them needs one; without it nothing is told.
 - **A person's file in an MCP call.** A tool whose argument the server's
   schema declares as content (`contentEncoding: base64`) takes a file the
-  person attached ([mcp.md](mcp.md)). Two wires carry it: `build_runner(
+  person attached ([mcp.md](../../../docs/mcp.md)). Two wires carry it: `build_runner(
   received_files_for=attachments.received_files_for)` gives the tool the
   record of what the conversation received, and `AgentFlow(file_keeper=
   attachments)` moves a file a gateway saved under another key into the
@@ -1625,6 +1625,21 @@ credential, is another user's credential.
   of its own making — for the test that the server turns such a call away.
   `host.opened` holds every spawn request, `host.tool_outcomes` what each
   call came back with.
+- **Stand-ins for your tests.** `crucible.testing` ships the ones the
+  library's own tests run on: `chat.FakeChat` (a `ChatClient` that records
+  what it was told), `presence.presence_of(chat)` (an `AgentPresence` over
+  it), `slack` (the Web API, the app and the poster, with the `slack` extra),
+  `connections` (`MemoryConnectionStore`, `MemoryLinkStore`, a
+  `FakeOAuthProvider` that issues and rotates tokens, a
+  `FakeCredentialProvider`), `directory.SAMPLE_AGENTS` (two agents for a
+  `StaticDirectory`), `mcp_http.FakeMcpHttp` and `mcp_stdio_server` (an MCP
+  server over each transport), `sql` (a row reached past the store's port, a
+  SQLite file of an earlier version), `servers` (`free_port()`,
+  `serve_app(app)` on a port the system picks) and `waiting.wait_until()`
+  (wait for the condition, not for long enough). `crucible.runtimes.acp.testing`
+  stages the ACP adapters as npm lays them out, for a test of a login or a
+  health check. They are what the library's suite uses, so they follow the
+  ports as the ports change.
 - **Acting as the person, at their own provider.** `crucible.connections`
   connects a person's account at an OAuth provider once and hands a tool
   their token on every turn, refreshed when it is about to end; the model
@@ -1682,10 +1697,10 @@ credential, is another user's credential.
   provider is still asked whom they belong to, the rest is a connect's, they
   are handed over rather than shared (the engine renews and, in the end,
   revokes them), and nothing revokes them if they are refused
-  ([connections.md](connections.md)).
+  ([connections.md](../../../docs/connections.md)).
   The consent URL `begin` returns goes to the
   person privately: whoever holds it can finish the connect. Seal with
-  `FernetSealer(keys)` (`crucible[connections]`); the first key seals, every
+  `FernetSealer(keys)` (`crucible-kit[connections]`); the first key seals, every
   key opens. `OAuth2Provider(OAuth2Config(...))` covers a provider that
   speaks the standard (`gitlab(base_url, …)` is GitLab). A tool reaches the
   person's connections as `ctx.require_connections()` — `grant(provider)` for

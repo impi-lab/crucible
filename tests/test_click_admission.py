@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Every click passes the turn admission (``ports.admission``): a click on a
 request for authorization, on a question the turn waits on, on a widget, a
 form or a screen is asked of the same rule a message is, for the agent whose
@@ -74,8 +78,8 @@ from crucible.ports.chat.types import (
 from crucible.ports.replica import Replica
 from crucible.store.base import FormRecord, InteractionRecord, Store, UsageRecord
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.conftest import free_port
-from tests.fakes.fake_chat import FakeChat
+from crucible.testing.chat import FakeChat
+from crucible.testing.servers import free_port
 from tests.test_http_hub import FakeDirectory, FakeSink
 
 AGENT = "assistant"

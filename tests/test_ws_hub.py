@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """WsHub over real websockets on a local port (offline, aiohttp client)."""
 
 import base64
@@ -11,7 +15,7 @@ from crucible.gateways.ws.hub import WsHub
 from crucible.ports.chat.directory import AgentInfo
 from crucible.ports.chat.flow import TurnStop
 from crucible.ports.chat.types import ConversationRef, OutgoingFile
-from tests.conftest import wait_until
+from crucible.testing.waiting import wait_until
 
 
 class FakeSink:

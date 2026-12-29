@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The shared session pool (``runtimes.common.pool``) over a bare fake session:
 what it does to a session around a turn, whichever runtime is behind it."""
 
@@ -10,7 +14,7 @@ import pytest
 from crucible.confinement import ProcessScope
 from crucible.ports.agent.errors import AgentBusy, AgentError, AgentTimeout
 from crucible.runtimes.common.pool import ManagedSession, SessionPool
-from tests.conftest import wait_until
+from crucible.testing.waiting import wait_until
 
 
 class FakeSession:

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The OAuth 2.0 provider against a scripted HTTP server, and how a tool is
 handed the connections of the person its turn acts for."""
 
@@ -20,7 +24,7 @@ from crucible.connections.sealing import FernetSealer, new_sealing_key
 from crucible.connections.service import connection_access
 from crucible.ports.connections import wanted_connections
 from crucible.ports.turn import TurnScope
-from tests.fakes.connections import MemoryConnectionStore, MemoryLinkStore
+from crucible.testing.connections import MemoryConnectionStore, MemoryLinkStore
 
 
 def _gitlab(handler) -> OAuth2Provider:
@@ -173,9 +177,9 @@ async def test_the_fields_the_application_asked_for_are_kept_beside_the_four_as_
 
 
 async def test_a_tool_is_handed_the_connections_of_the_person_its_turn_acts_for() -> None:
-    from tests.test_connections import FakeProvider
+    from crucible.testing.connections import FakeOAuthProvider
 
-    provider = FakeProvider()
+    provider = FakeOAuthProvider()
     service = Connections(
         connections=MemoryConnectionStore(), links=MemoryLinkStore(), providers={"gitlab": provider},
         sealer=FernetSealer([new_sealing_key()]),

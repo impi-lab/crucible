@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The engine's model proxy (``crucible.model_proxy``): a model called with a
 person's own account, through the tool server's doors."""
 
@@ -12,6 +16,7 @@ from aiohttp import web
 from crucible.config import ModelUpstream
 from crucible.model_proxy import ModelProxy, model_proxy_env
 from crucible.ports.agent.runtime import MODEL_PROXY_ENV
+from crucible.ports.chat.directory import StaticDirectory
 from crucible.ports.connections import (
     REASON_NEVER,
     AccessToken,
@@ -21,13 +26,13 @@ from crucible.ports.connections import (
 )
 from crucible.ports.conversation import SessionConversation
 from crucible.ports.turn import TurnScope
+from crucible.testing.directory import SAMPLE_AGENTS
+from crucible.testing.servers import serve_app
 from crucible.tools.proofs import SessionProofBook
 from crucible.tools.registry import ToolRegistry
 from crucible.tools.runner import ToolRunner
 from crucible.tools.server import ToolServer
 from crucible.turns import TurnRegistry
-from tests.conftest import serve_app
-from tests.test_tools import AGENTS, FakeDirectory
 
 HEADERS = {"X-Tool-Token": "tok", "X-Runtime-Session": "assistant--conv", "Authorization": "Bearer the-proof"}
 
@@ -100,7 +105,7 @@ async def _server(proxy: ModelProxy, access: _Access, *, turns: TurnRegistry, pr
     server = ToolServer(
         ToolRunner(
             ToolRegistry(()),
-            directory=FakeDirectory(AGENTS),
+            directory=StaticDirectory(SAMPLE_AGENTS),
             admins={},
             allowlists={},
             conversation_resolver=resolver,  # type: ignore[arg-type]
@@ -231,7 +236,7 @@ def test_the_server_with_a_proxy_needs_its_doors_and_the_settings_to_agree(tmp_p
         ToolSettings(enabled=True, server_host="127.0.0.1", server_port=8422, max_grant_s=900, model_proxy_enabled=True),
         registry=ToolRegistry(()), data_dir=str(tmp_path), interactivity_on=False, connections_on=True,
     )
-    build = {"directory": FakeDirectory(AGENTS), "interaction_svc": None, "dotenv_path": str(tmp_path / "none.env")}
+    build = {"directory": StaticDirectory(SAMPLE_AGENTS), "interaction_svc": None, "dotenv_path": str(tmp_path / "none.env")}
     access = lambda a, u, g, t: None  # noqa: E731
     runner = on.build_runner(**build, connections=access)  # type: ignore[arg-type]
     assert runner is not None

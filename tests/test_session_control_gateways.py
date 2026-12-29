@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The runtime's session modes and its own commands past the runtime: the flow
 handing a person's ``/`` message to the runtime as written only where the
 profile says so, the ws gateway's ``set_mode`` frame and the journal's

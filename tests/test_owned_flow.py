@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A turn runs on the replica that owns the conversation; the others forward."""
 
 import asyncio
@@ -7,7 +11,7 @@ from crucible.flows.owned import OwnedFlow
 from crucible.ports.chat.flow import TurnOutcome, TurnStop
 from crucible.ports.chat.types import KIND_DM, ConversationRef, IncomingMessage
 from crucible.ports.replica import ConversationOwner, Replica
-from tests.fakes.fake_chat import FakeChat
+from crucible.testing.chat import FakeChat
 
 ME = Replica("a1", "http://pod-a:8428")
 

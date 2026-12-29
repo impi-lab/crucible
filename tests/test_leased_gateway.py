@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A gateway that runs only where its lease is held."""
 
 import asyncio
@@ -5,7 +9,7 @@ import contextlib
 
 from crucible.gateways import LeasedGateway
 from crucible.ports.chat.gateway import AgentIdentity
-from tests.conftest import wait_until
+from crucible.testing.waiting import wait_until
 
 
 class _Lease:

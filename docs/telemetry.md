@@ -26,7 +26,7 @@ or maps it on the way out.
 | `AnswerJudged` | an application judged a writing of an answer before it was posted (`AnswerJudge`) — one event per writing | `agent`, `outcome` (`passed`, `revised`, `withheld` — also on the writing after which the rewrites ran out, a rewrite that said nothing, and one the judge failed on), `rewrite` (which writing, 0 for the first), `turn_id` |
 | `McpCalled` | the engine called an MCP server's tool | `server`, `tool`, `agent`, `outcome` (`ok`, `is_error`, `unreachable`, `unanswered`, `refused`, `token_refused`, `protocol`, `unsupported`, `no_file` (for a confirmed tool a stray path ends earlier, as `ToolCalled.cannot_run`), `file_gone`, `file_changed`, `file_type`, `not_connected`, `not_direct`, `no_provider`, `provider_unavailable`), `duration_s`, `file_bytes`, `turn_id`, `parent_turn_id` |
 | `McpChecked` | a server's tools were compared with their snapshot | `server`, `result` — one word per server, the most specific: `restored`, `withdrawn`, `refreshed`, `unpinned`, `unreachable`, else `connected` |
-| `TaskRan` | a scheduled occurrence finished | `agent`, `task`, `outcome` (the run's status word, as [tasks.md](tasks.md) lists them: `ok`, `empty`, `timeout`, `error`, `deadline`, `no_agent`, …), `duration_s` |
+| `TaskRan` | a scheduled occurrence finished | `agent`, `task`, `outcome` (the run's status word, as [tasks.md](../../../docs/tasks.md) lists them: `ok`, `empty`, `timeout`, `error`, `deadline`, `no_agent`, …), `duration_s` |
 | `BudgetHit` | a turn was not admitted for the agent's budget (`runtime.budget`) | `agent`, `user_id` (`""` when nobody's), `rule` (the key hit: `tokens_per_day`, `usd_per_day`, `tokens_per_day_per_person`, `usd_per_day_per_person`), `spent`, `limit` (in the rule's unit) |
 | `McpGrantChanged` | a client's standing at the MCP gateway's authorization server moved ([mcp-gateway.md](mcp-gateway.md)) | `client`, `event` (`authorize`, `sign_in`, `consent`, `token`, `refresh`, `revoke`), `result` (`ok`, `denied`, `refused`, `reused`, `expired`, `ended`, `unavailable`, `unknown_client`, `unknown_redirect`, `invalid`) |
 | `ConnectionChanged` | a person's connected account moved | `provider`, `event` (`connect_start`, `connect`, `sign_in` — a sign-in connect finished, storing nothing — `refresh`, `forget`, `disconnect`, `move`, `grant`), `result` (`ok`, `unavailable`, `rejected`, `not_connected`, `revoke_failed`; on `connect` also the link's word: `expired`, `foreign`, `denied`, `rejected`, `account_refused`, `forged`, `credential_rejected`) |
@@ -80,7 +80,7 @@ each, and one that fails costs the others nothing.
 
 ## Traces: Phoenix, Langfuse and the like
 
-`crucible.telemetry_otel.OtelTelemetry` (the `otel` extra: `crucible[otel]`,
+`crucible.telemetry_otel.OtelTelemetry` (the `otel` extra: `crucible-kit[otel]`,
 `impi[otel]`; in the engine image already) is a receiver that exports the
 events of a turn as **spans** over OTLP/http — a tree a tracing backend
 draws, named the way [OpenInference](https://github.com/Arize-ai/openinference)
@@ -144,7 +144,7 @@ Recent Phoenix images ask for a token: either run the container with
 `PHOENIX_ENABLE_AUTH=false` for a local try, or make an API key in its UI and
 pass it as `TELEMETRY_OTLP_HEADERS=authorization=Bearer <key>`; a `401` from
 the collector is logged by the exporter and the batch is dropped. The exporter is the engine's
-process, not an agent's: a confined agent's network ([security.md](security.md))
+process, not an agent's: a confined agent's network ([security.md](../../../docs/security.md))
 needs no port opened for it. An application with the port's receiver of its
 own gets the same from `OtelTelemetry.to_endpoint(url, headers=…,
 service_name=…)` or `OtelTelemetry(exporter)` with any `SpanExporter`.

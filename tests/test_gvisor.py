@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """crucible.confinement's gVisor mechanism: the command it builds, what a
 sandbox is given to see, the way to this machine's loopback, the launcher
 from start to cleanup with a stand-in for ``runsc`` — and, where ``runsc`` is

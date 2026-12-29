@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Forgetting conversations by age, and the runtime's storage at startup."""
 
 import argparse
@@ -21,8 +25,7 @@ from crucible.runtimes.pi.storage import (
 from crucible.session_retention import purge_idle
 from crucible.store.base import SessionRecord, idle_before
 from crucible.store.sql import SqlStore, sqlite_url
-from impi.config import ImpiSettings
-from tests.fakes.sql import run_sql
+from crucible.testing.sql import run_sql
 
 
 async def test_idle_conversations_are_forgotten_record_and_files(tmp_path: Path) -> None:
@@ -77,7 +80,7 @@ async def test_the_engine_moves_old_memory_then_forgets_idle_conversations_at_st
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "pi-agent"))
-    settings = ImpiSettings(
+    settings = Settings(
         _env_file=None,  # pyright: ignore[reportCallIssue]
         data_dir=str(tmp_path / "data"), session_retention_days=30,
     )
@@ -296,7 +299,7 @@ def test_memory_kept_under_the_former_name_moves_once_and_is_left_alone_beside_a
 
 
 async def test_startup_moves_the_former_directory_before_arranging_what_is_in_it(tmp_path: Path) -> None:
-    settings = ImpiSettings(
+    settings = Settings(
         _env_file=None,  # pyright: ignore[reportCallIssue]
         dotenv_path="/dev/null", data_dir=str(tmp_path), store_backend="sqlite",
     )

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A reaction as a command on Slack (gateways/slack/reactions.py, the
 reaction_added event in slack/events.py), and what the two adapters share
 (gateways/reactions.py): the emoji name as the map spells it, the reacted

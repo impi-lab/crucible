@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """ChatFileService: resolve the conversation, police the path, post the file."""
 
 from pathlib import Path
@@ -8,8 +12,8 @@ from crucible.interactions.files import ChatFileService, default_roots
 from crucible.ports.chat.files import FileError
 from crucible.ports.chat.types import KIND_DM, KIND_THREAD
 from crucible.store.sql import SqlStore, sqlite_url
-from tests.fakes.fake_chat import FakeChat
-from tests.fakes.presence import presence_of
+from crucible.testing.chat import FakeChat
+from crucible.testing.presence import presence_of
 
 MB = 1024 * 1024
 

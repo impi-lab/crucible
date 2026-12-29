@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A built-in call of the runtime's put to a person: the card drawn from what the
 runtime said of the call (``builtin_preview``), the engine's gate behind the
 port (``BuiltinCallGate``) — the same card, windows and audit as a typed

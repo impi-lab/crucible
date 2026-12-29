@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Reaching past a relational store's port in a test: a row aged by hand, a
 table looked for. Only tests do this — the engine goes through the facets."""
 
@@ -17,7 +21,7 @@ async def run_sql(store: SqlStore, statement: str, params: tuple[Any, ...] = ())
         return [tuple(row) for row in result.fetchall()] if result.returns_rows else []
 
 
-LEGACY_SQLITE_SCHEMA = Path(__file__).parent.parent / "fixtures" / "sqlite_store_v0_65.sql"
+LEGACY_SQLITE_SCHEMA = Path(__file__).parent / "sqlite_store_v0_65.sql"
 
 
 def legacy_sqlite(path: Path, *trim: str) -> None:

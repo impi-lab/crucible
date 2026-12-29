@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """What is true of the relational store's mechanism rather than of its port.
 
 The behaviour every backend owes lives in test_session_store.py and its
@@ -27,8 +31,8 @@ from crucible.store.base import FormRecord, InteractionRecord, SchedulerHeartbea
 from crucible.store.sql import SqlStore, dialect, migrate, sqlite_url
 from crucible.store.sql.migrate import VERSION_TABLE, back_up_legacy_sqlite
 from crucible.store.sql.schema import metadata
+from crucible.testing.sql import legacy_sqlite, run_sql
 from tests.conftest import BACKENDS, backend_for
-from tests.fakes.sql import legacy_sqlite, run_sql
 from tests.test_approval_store import _audit, _grant
 from tests.test_scheduler_store import T0, T1, T2, _run, _task
 
@@ -798,5 +802,15 @@ async def test_the_grant_answers_column_comes_onto_a_database_at_0002(backend_na
         answered = await store.live_grant("tool", "assistant", "deploy@s2", now="2026-12-02T00:00:00+00:00")
         assert answered is not None and answered.answers == '{"profile": "ro"}'
         assert await store.migrate_schema("0002") == ("0003", "0002")
+    finally:
+        await store.close()
+
+
+async def test_mark_processed_dedups_per_agent(tmp_path: Path) -> None:
+    store = SqlStore(sqlite_url(tmp_path / "db.sqlite"))
+    try:
+        assert await store.mark_processed("assistant", "p1") is True
+        assert await store.mark_processed("assistant", "p1") is False  # replay
+        assert await store.mark_processed("developer", "p1") is True  # per agent
     finally:
         await store.close()

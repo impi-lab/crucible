@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Two naming rules from AGENTS.md, checked mechanically.
 
 Both are about words appearing in *text* — a string, a comment, a docstring —
@@ -7,8 +11,8 @@ by review alone, and review had already let a few through.
 
 1. **The library names no application.** `crucible` is reusable; an application's
    name in a message it emits, a file it writes or a path it creates makes it
-   quietly not reusable. Enforced against every app package in the workspace, so
-   a second app would be covered without editing this file.
+   quietly not reusable. Enforced against the applications listed below — the
+   ones built beside the library, whose words are the likeliest to leak in.
 
 2. **The neutral layers name no runtime.** `pi` specifics belong in
    `runtimes/pi/` and the composition root; everything else in the library says
@@ -19,6 +23,9 @@ by review alone, and review had already let a few through.
    version of this rule listed the neutral layers instead, and a new module at
    the package root fell outside the list and named the runtime in a class
    name. What the drivers share (`runtimes/common/`) is neutral like the rest.
+
+Read in the package's sources of every kind — its Python, and a driver's
+extension for its runtime (`.ts`, `.mjs`).
 
 Run by `make lint`. A finding prints the file, the line and the rule; if a
 violation is genuinely too expensive to fix right now, it goes in ALLOWED below
@@ -31,10 +38,12 @@ import re
 import sys
 from pathlib import Path
 
-import tomllib
-
 ROOT = Path(__file__).resolve().parent.parent
-LIBRARY = ROOT / "packages" / "crucible" / "src" / "crucible"
+LIBRARY = ROOT / "src" / "crucible"
+
+# The applications built on the library, and the tools they deploy, by the
+# names of their packages. A new one is added here.
+APPLICATIONS = ("impi", "runtime-relay", "ward", "wardline")
 
 # The modules that may name the runtime: its driver, and the settings
 # boundary. Everything else in the library is neutral, so a module added
@@ -54,18 +63,16 @@ RUNTIME_AWARE = (
 ALLOWED: dict[str, str] = {}
 
 
-def app_names() -> list[str]:
-    """The workspace's application packages — everything except the library."""
-    names = []
-    for pyproject in sorted((ROOT / "packages").glob("*/pyproject.toml")):
-        name = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]["name"]
-        if name != "crucible":
-            names.append(name)
-    return names
+# The kinds of source the package holds: its Python, and a driver's extension
+# for its runtime.
+SOURCE_KINDS = frozenset({".py", ".ts", ".mjs"})
+SKIPPED = frozenset({"__pycache__", "node_modules"})
 
 
 def sources() -> list[Path]:
-    return sorted(p for p in LIBRARY.rglob("*.py") if "__pycache__" not in p.parts)
+    return sorted(
+        p for p in LIBRARY.rglob("*") if p.suffix in SOURCE_KINDS and p.is_file() and not SKIPPED & set(p.parts)
+    )
 
 
 def is_neutral(path: Path) -> bool:
@@ -75,9 +82,7 @@ def is_neutral(path: Path) -> bool:
 
 def violations() -> dict[str, str]:
     """Every offending line, as "<path>:<line>" -> what is wrong with it."""
-    apps = app_names()
-    if not apps:  # a workspace with no app is a bug in this script, not a pass
-        raise SystemExit("no application package beside crucible — check_names is misconfigured")
+    apps = APPLICATIONS
     # Bounded on both sides, and by more than \\b: an app called "ward" is a
     # substring of "forward" and "afterwards", and one called "impi" has to be
     # caught inside IMPI_VAULT, where \\b would not fire because "_" is a word

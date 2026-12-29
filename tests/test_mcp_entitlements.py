@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A conversation's tools of a server that lists them to a person: the ones
 the server lists to the person whose turn it is."""
 
@@ -7,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from crucible import builtin_tools, python_runs
 from crucible.config import ToolSettings
 from crucible.conversation_profiles import EntitledProfiles, GatewayEntitlements
 from crucible.mcp import McpServer, McpServers, PersonListingEntitlements
@@ -33,11 +38,11 @@ from crucible.runtimes.pi.profiles import (
     narrow_pi_profile,
     with_tool_env,
 )
+from crucible.testing.mcp_http import ECHO as ECHO_WIRE
+from crucible.testing.mcp_http import WIPE as WIPE_WIRE
 from crucible.tool_manifests import MANIFEST_ENV
 from crucible.tools import ToolWiring
-from impi.engine_tools import engine_tool_registry
-from tests.fakes.mcp_http import ECHO as ECHO_WIRE
-from tests.fakes.mcp_http import WIPE as WIPE_WIRE
+from crucible.tools.registry import build_registry
 from tests.test_mcp_service import (  # noqa: I001 - the definitions the wire forms above are
     ECHO,
     GL,
@@ -123,7 +128,7 @@ async def test_the_conversations_process_is_told_of_and_served_only_the_persons_
     rig = _Rig(tmp_path, LISTED)
     wiring = ToolWiring(
         ToolSettings(enabled=True, server_host="127.0.0.1", server_port=0, max_grant_s=900),
-        registry=engine_tool_registry(rig.servers.registry_tools()), data_dir=str(tmp_path), interactivity_on=True,
+        registry=build_registry(builtin_tools, python_runs, rig.servers.registry_tools()), data_dir=str(tmp_path), interactivity_on=True,
         confirmations_on=True, connections_on=True,
     )
     wiring.enroll(rig.spec, None)

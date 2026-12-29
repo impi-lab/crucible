@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """What a chat message says in words: Slack's text, blocks and legacy
 attachments (message_text), Mattermost's message and props.attachments
 (post_text), and the rule that joins the parts (joined_parts)."""

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Gateway dispatch decisions: channel residency + base rules."""
 
 import json
@@ -16,7 +20,7 @@ from crucible.ports.chat.types import (
     ConversationRef,
     IncomingMessage,
 )
-from tests.fakes.fake_chat import FakeChat
+from crucible.testing.chat import FakeChat
 
 ME = "uid-assistant"
 OTHER_AGENT = "uid-developer"

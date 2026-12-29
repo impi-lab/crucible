@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The DelegationStore facet, on every backend the environment reaches: a
 task's record is written as it starts, replaced as it ends, read by its id,
 and the running ones are what a restart asks for."""

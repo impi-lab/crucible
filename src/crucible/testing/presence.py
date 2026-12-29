@@ -1,14 +1,19 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """Build an AgentPresence for tests from a chat client (and an optional sink)."""
 
 from crucible.interactions import AgentSink, MappingPresence
 from crucible.ports.chat.client import ChatClient
 from crucible.ports.chat.flow import MessageSink
+from crucible.ports.chat.types import IncomingMessage
 
 
 class _DropSink:
     """A MessageSink that drops messages — for poster-only tests that never route."""
 
-    def submit(self, msg, chat) -> None:  # noqa: D401 - trivial
+    def submit(self, msg: IncomingMessage, chat: ChatClient) -> None:
         pass
 
 

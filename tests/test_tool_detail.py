@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """What a tool did, past the runtime: a call's kind, title and files and the
 model's plan go to the journal (``tool.started``, ``plan``) for http and ws
 alike; a built-in tool's output goes to a ws service granted it and asking —

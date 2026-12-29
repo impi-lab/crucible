@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The ACP driver against a real adapter process: ``tests/fakes/acp_agent.py``
 speaks the protocol on its stdio as the SDK's agent side does, and acts out
 what the prompt asks for. The runtime, the session, the engine's tools at a
@@ -48,12 +52,13 @@ from crucible.runtimes.common.memory import conversation_memory_dir
 from crucible.runtimes.common.session_notes import InMemorySessionNotes
 from crucible.store import clock
 from crucible.store.base import Store
+from crucible.testing.waiting import wait_until
 from crucible.tools import SessionProofBook
 from crucible.tools.base import Tool, ToolContext
 from crucible.tools.registry import ToolRegistry
 from crucible.tools.runner import ToolRunner
 from crucible.tools.server import ToolServer
-from tests.conftest import StoreBackend, wait_until
+from tests.conftest import StoreBackend
 
 FAKE = Path(__file__).parent / "fakes" / "acp_agent.py"
 

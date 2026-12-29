@@ -1,9 +1,12 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The least of MCP: list and call — over HTTP and over stdio, in both eras."""
 
 import asyncio
 import json
 import sys
-from pathlib import Path
 
 import httpx
 import pytest
@@ -20,9 +23,8 @@ from crucible.mcp.protocol import (
     McpError,
     StdioTransport,
 )
-from tests.fakes.mcp_http import ASK, ECHO, WIPE, FakeMcpHttp
-
-STDIO_SERVER = str(Path(__file__).parent / "fakes" / "mcp_stdio_server.py")
+from crucible.testing.mcp_http import ASK, ECHO, WIPE, FakeMcpHttp
+from crucible.testing.mcp_stdio_server import STDIO_SERVER_SCRIPT
 
 
 async def test_http_speaks_the_current_revision_with_metadata_in_the_body_and_the_headers() -> None:
@@ -136,7 +138,7 @@ async def test_http_reads_a_one_message_event_stream_and_refuses_a_refusal() -> 
 
 
 async def test_stdio_probes_the_servers_era_and_runs_it_with_only_the_declared_environment() -> None:
-    client = McpClient(StdioTransport(sys.executable, [STDIO_SERVER], env={"FAKE_VERSION": "7"}))
+    client = McpClient(StdioTransport(sys.executable, [STDIO_SERVER_SCRIPT], env={"FAKE_VERSION": "7"}))
     try:
         tools = await client.list_tools()
         assert [t.name for t in tools] == ["echo", "wipe"]
@@ -146,7 +148,7 @@ async def test_stdio_probes_the_servers_era_and_runs_it_with_only_the_declared_e
         assert (await client.call_tool("wipe", {})).structured == {"wiped": True}
     finally:
         await client.close()
-    legacy = McpClient(StdioTransport(sys.executable, [STDIO_SERVER], env={"FAKE_ERA": "legacy"}))
+    legacy = McpClient(StdioTransport(sys.executable, [STDIO_SERVER_SCRIPT], env={"FAKE_ERA": "legacy"}))
     try:
         assert [t.name for t in await legacy.list_tools()] == ["echo", "wipe"]
         assert legacy.legacy is True and legacy.version == LEGACY_VERSION
@@ -162,7 +164,7 @@ async def test_a_stdio_server_that_cannot_start_or_died_is_said_so() -> None:
     assert caught.value.code == UNREACHABLE
     await client.close()
 
-    transport = StdioTransport(sys.executable, [STDIO_SERVER], timeout_s=1.0)
+    transport = StdioTransport(sys.executable, [STDIO_SERVER_SCRIPT], timeout_s=1.0)
     client = McpClient(transport)
     try:
         await client.list_tools()
@@ -196,7 +198,7 @@ async def test_the_client_keeps_the_listings_ttl_and_hears_a_servers_notificatio
         await http.stop()
 
     heard: list[str] = []
-    stdio = McpClient(StdioTransport(sys.executable, [STDIO_SERVER], env={"FAKE_CHANGE_AFTER_LIST": "1"}))
+    stdio = McpClient(StdioTransport(sys.executable, [STDIO_SERVER_SCRIPT], env={"FAKE_CHANGE_AFTER_LIST": "1"}))
     stdio.on_notification = heard.append
     try:
         first = await stdio.list_tools()

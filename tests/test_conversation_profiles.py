@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """A conversation's profile: the agent's, narrowed and extended by what the
 application says the conversation may do."""
 
@@ -7,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from crucible import builtin_tools, python_runs
 from crucible.config import ToolSettings
 from crucible.conversation_profiles import EntitledProfiles
 from crucible.ports.agent import AgentSpec
@@ -22,13 +27,13 @@ from crucible.runtimes.pi.profiles import (
 )
 from crucible.tool_manifests import MANIFEST_ENV
 from crucible.tools import ToolWiring
-from impi.engine_tools import engine_tool_registry
+from crucible.tools.registry import build_registry
 
 
 def _wiring(tmp_path: Path, *, enabled: bool = True, model_proxy_enabled: bool = False) -> tuple[ToolWiring, AgentSpec]:
     wiring = ToolWiring(
         ToolSettings(enabled=enabled, server_host="127.0.0.1", server_port=8422, max_grant_s=900, model_proxy_enabled=model_proxy_enabled),
-        registry=engine_tool_registry(), data_dir=str(tmp_path), interactivity_on=True,
+        registry=build_registry(builtin_tools, python_runs), data_dir=str(tmp_path), interactivity_on=True,
     )
     spec = AgentSpec(
         name="assistant", display_name="A", role="r", description="d", profile_dir=tmp_path,

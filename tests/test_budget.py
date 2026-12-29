@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """An agent's budget at the model: the day's spending read from the ledger
 before a turn, the turn's own tokens held by the runtime, what every turn cost
 written down."""

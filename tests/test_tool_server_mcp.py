@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The tool server's MCP route: a model that speaks MCP reaches the engine's
 tools through the same door as a post to ``/tool/{name}`` — the agent's token,
 the conversation's session and its proof — and is answered in the protocol's

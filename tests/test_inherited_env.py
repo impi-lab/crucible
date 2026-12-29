@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The rule for what a runtime process may inherit, and the list of the
 engine's own key families it protects, held in step with the settings."""
 
@@ -9,7 +13,7 @@ import pytest
 from crucible.config import Settings
 from crucible.ports.agent.inherited_env import RESERVED_PREFIXES, check_inherited_env
 
-CONFIG = Path(__file__).resolve().parent.parent / "packages/crucible/src/crucible/config"
+CONFIG = Path(__file__).resolve().parent.parent / "src/crucible/config"
 
 
 @pytest.mark.parametrize("pattern", ["BROWSER_CDP_URL", "MYSERVICE_*", "SLACK_BOT_TOKEN"])

@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """SlackInteractions (crucible/gateways/slack/interactions.py): what a click, a
 modal submission, a message shortcut and a slash command become on the way to
 the neutral dispatcher — offline, against a real AsyncApp and recorded fakes.
@@ -36,8 +40,8 @@ from crucible.ports.chat.types import (
     Form,
     FormField,
 )
+from crucible.testing.slack import FakePoster, Respond
 from tests.fakes.dispatch import FakeDispatcher
-from tests.fakes.slack import FakePoster, Respond
 
 _APPS: list[AsyncApp] = []
 

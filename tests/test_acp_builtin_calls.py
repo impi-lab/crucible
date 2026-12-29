@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The ACP driver and the runtime's built-in calls, against the stand-in adapter
 (``tests/fakes/acp_agent.py``): what a call says of itself (its kind, title
 and files), the model's plan, the tools' output sent only when the turn asked

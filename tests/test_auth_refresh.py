@@ -1,3 +1,7 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
 """The engine keeps the runtime's OAuth login fresh, so a confined process —
 which may only read the credential — never has to refresh it itself."""
 

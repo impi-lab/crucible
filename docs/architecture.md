@@ -10,16 +10,16 @@ the model connection and the agent's on-disk memory; the engine holds identity,
 routing, persistence, interactivity, and the domain tools.
 
 Where that subprocess runs is a deployment choice. By default it is a child of
-the engine's own process. Turn on [agent containers](agent-containers.md) and
+the engine's own process. Turn on [agent containers](../../../docs/agent-containers.md) and
 the engine asks a small host in the agent's own container to start it instead,
 over the same line-delimited protocol — everything above the transport is
 unchanged and unaware. By default, wherever it runs, it runs confined: under Landlock
 rules that leave it its own conversation's memory and files, its profile and
 skills, and nothing of other conversations, other agents or the engine
 (`crucible.confinement`, the `ProcessScopes` port, `RUNTIME_CONFINEMENT`; see
-[security.md](security.md)). What holds it there is a mechanism, one for the
+[security.md](../../../docs/security.md)). What holds it there is a mechanism, one for the
 deployment: Landlock, or a gVisor sandbox per process
-(`RUNTIME_CONFINEMENT_MECHANISM`, [gvisor.md](gvisor.md)) — the same scope,
+(`RUNTIME_CONFINEMENT_MECHANISM`, [gvisor.md](../../../docs/gvisor.md)) — the same scope,
 turned into a different command line.
 
 Five packages, in a uv workspace:
@@ -32,7 +32,7 @@ Five packages, in a uv workspace:
 - **`ward`** — the secret broker: a second, much smaller application on the same
   library, in its own container beside the secret store. It holds the store's
   credential, decides who may reach what and asks a human. See
-  [secrets.md](secrets.md).
+  [secrets.md](../../../docs/secrets.md).
 - **`wardline`** — the secret tool: `secret-exec`, which an agent runs, and
   `ward-admin`, which an operator runs, plus the vocabulary they share with the
   broker. It ships in the image the agents run in so they can run it, and imports
@@ -41,7 +41,7 @@ Five packages, in a uv workspace:
   runtime when the engine asks and relays it, and that is all it does. Like the
   secret tool, it imports nothing else in the workspace — it ships in the agent
   image, and depending on the library would put the engine's whole dependency set
-  in there with it. See [agent-containers.md](agent-containers.md).
+  in there with it. See [agent-containers.md](../../../docs/agent-containers.md).
 
 Secrets are the clearest case of the boundary this repository keeps: the engine
 holds no part of them. Not the broker, not a settings block, not a table in its
@@ -52,7 +52,11 @@ nothing from each other, and neither imports the tool.
 ## Layers and boundaries
 
 The dependency direction is enforced mechanically by import-linter (`make lint`);
-a breach fails the lint instead of surfacing at review. The rules:
+a breach fails the lint instead of surfacing at review. The library's layers
+are held by the contracts in its own `pyproject.toml`; the rules that name an
+application (the first below) by the contracts of the repository the
+applications live in, and from the library's side by `scripts/check_names.py`.
+The rules:
 
 1. **The library never imports an application** — `crucible` never imports `impi`
    or `ward`, and the two applications never import each other.
@@ -60,7 +64,7 @@ a breach fails the lint instead of surfacing at review. The rules:
    composition root) may import a chat-platform SDK (`mattermostautodriver`,
    `slack_bolt`) — and the gateways beside them (the factory, ws, http, mcp,
    the journal) import neither the SDKs nor the platform adapters: a
-   platform's library is an extra (`crucible[slack]`, `crucible[mattermost]`),
+   platform's library is an extra (`crucible-kit[slack]`, `crucible-kit[mattermost]`),
    loaded when an agent is given its gateway.
 3. **A gateway** depends on chat ports only — not the runtime, flows, store, or profiles.
 4. **The `pi` driver** depends only on the agent ports.
@@ -318,7 +322,7 @@ runtime's. The library knows the words only at its settings boundary
 
   `pi`'s working directory is the agent's profile dir, so it natively loads that
   agent's `.pi/*` (system prompt, settings). See
-  [runtime-notes.md](runtime-notes.md) for what each flag means.
+  [runtime-notes.md](../../../docs/runtime-notes.md) for what each flag means.
 
 **Hot-reload:** on `SIGHUP` the `ProfileReloader` re-reads every profile, swaps
 each flow's profile in place, drops idle sessions, and re-syncs the registry —
@@ -414,7 +418,7 @@ tool that quietly vanished. A tool may also be an MCP server's
 (`crucible.mcp`): the root lists the servers' pinned definitions as instances
 (`McpServers.registry_tools()`), named `mcp__<server>__<tool>`, each calling
 its server when run — the same registry, the same server, the same gate;
-`docs/mcp.md`. At runtime:
+[mcp.md](../../../docs/mcp.md). At runtime:
 
 - Each agent gets a per-agent **manifest** (the tools it may use) and a secret
   **token**, injected into its `pi` subprocess env; each conversation's
@@ -445,7 +449,7 @@ its server when run — the same registry, the same server, the same gate;
   confinement is what stops a runtime process from doing so — the kernel
   refuses it outside the process's own Landlock domain. An unconfined one (level
   `off`, or a kernel without Landlock) is the case
-  [security.md](security.md) describes. Every process the
+  [security.md](../../../docs/security.md) describes. Every process the
   runtime starts proves itself — a memoryless run under a one-off id of its
   own — so a call that names no session at all is refused (`session required`):
   it did not come from a process the engine started.
@@ -600,7 +604,7 @@ own element — Mattermost dialog elements in `gateways/mattermost/dialogs.py`,
 Block Kit in `gateways/slack/rendering.py` — and normalizes the answer back to
 one string per field. A picker returns a platform id, which
 `interactions/labels.py` resolves to `@name (id)` before the agent sees it. The
-per-platform table is in [creating-agents.md](creating-agents.md).
+per-platform table is in [creating-agents.md](../../../docs/creating-agents.md).
 
 None of these collaborators own per-agent state: they look up an agent's outbound
 client (`poster`) and inbound sink (`AgentSink`) through an **`AgentPresence`** at
@@ -703,7 +707,7 @@ one non-text input. Everything else is a path the agent reads with its own
 tools. Outbound, the `send_file` tool goes through a `FileService` that resolves
 the turn's conversation exactly like the widget service does, polices which
 directories the agent may read from, and posts via `ChatClient.post_files`. See
-[files.md](files.md).
+[files.md](../../../docs/files.md).
 
 **Replayed history.** The conversation itself lives in the runtime session, so a
 prompt normally carries only the new messages plus sender identity. Two cases add
@@ -759,7 +763,7 @@ message. A line meant for the clicker alone (`View.private_note`, a link only
 they may hold) travels beside the redraw: an ephemeral reply on Mattermost, a
 whisper on Slack, `privateNote` in the http answer. Listing what exists and editing a profile are facts and edits, so a
 model in the loop would only add latency and a chance to name a skill that isn't
-there. See [skills.md](skills.md).
+there. See [skills.md](../../../docs/skills.md).
 
 **Scheduled task.** `crucible.scheduler` is one ticker over the task tables in
 the same store. Each pass reads what is due and decides one of six things
@@ -775,7 +779,7 @@ is what keeps a restart from skipping a day. The tick runs inside `run()`'s
 `gather` under the same supervision as the gateways, and writes a heartbeat at the
 end of every pass so an idle scheduler can be told from a dead one. Firing goes
 through the agent's own sink (`submit_tracked`), so a scheduled turn is an
-ordinary turn that happens to report its outcome. See [tasks.md](tasks.md).
+ordinary turn that happens to report its outcome. See [tasks.md](../../../docs/tasks.md).
 
 **Command.** a user runs a slash command (Mattermost `POST`s to
 `/command/{agent}` on the receiver, verified by the command's token) or picks a
@@ -784,7 +788,7 @@ agent and the conversation (thread root) → `InteractionDispatcher.invoke_comma
 feeds a synthetic message → an ordinary turn, whose answer is posted into that
 conversation like any other reply. A command whose result must stay private (or
 be produced deterministically) is better handled beside the agent, with
-`run_stateless` — see [commands.md](commands.md).
+`run_stateless` — see [commands.md](../../../docs/commands.md).
 
 **Widget click.** a user clicks a button/select → Mattermost `POST`s to the
 receiver (`/<secret>/interact`) or Slack delivers it over the socket → the platform's
@@ -819,7 +823,7 @@ back the same way.
   remembers. One exception: a runtime that keeps the transcript itself (an
   ACP adapter) resumes it by an id of its own, which the store notes on the
   conversation's record; with the store lost, such a conversation starts a
-  fresh runtime session. See [storage.md](storage.md).
+  fresh runtime session. See [storage.md](../../../docs/storage.md).
 - **One relational store, three databases.** The facets are written once in
   SQLAlchemy Core; what differs between SQLite, PostgreSQL and MySQL — an
   upsert's spelling, a lost race's error, NUL in text — lives in one module
