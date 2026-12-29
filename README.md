@@ -8,8 +8,8 @@ a subprocess runtime driver per runtime, typed tools, and interactivity
 any concrete without touching the rest.
 
 crucible knows nothing about any specific application. The multi-agent app
-[`impi`](../impi) is the reference consumer: it composes crucible's pieces from
-its own settings into a running engine. [`ward`](../ward), the secret broker, is
+[`impi`](https://github.com/rsuchkov/impi-agent/tree/main/packages/impi) is the reference consumer: it composes crucible's pieces from
+its own settings into a running engine. [`ward`](https://github.com/rsuchkov/impi-agent/tree/main/packages/ward), the secret broker, is
 the second and much smaller one — a chat client, the approval primitive, a
 receiver and a store, and no runtime at all.
 
@@ -206,9 +206,11 @@ them out.
 ## Developing
 
 `make install`, `make lint`, `make test` — and `make test-mongo`,
-`make test-postgres`, `make test-mysql` for the store on a real server. The
-rules (layers, neutrality, names, tests) are in [AGENTS.md](AGENTS.md); what
-changed in each release is in [CHANGELOG.md](CHANGELOG.md).
+`make test-postgres`, `make test-mysql` for the store on a real server; a
+push runs the same in GitHub Actions. The rules (layers, neutrality, names,
+tests) and how a release is cut are in [AGENTS.md](AGENTS.md); what changed
+in each release is in [CHANGELOG.md](CHANGELOG.md); how to report a
+vulnerability, in [SECURITY.md](SECURITY.md).
 
 ## License
 

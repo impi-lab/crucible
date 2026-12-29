@@ -4,14 +4,32 @@ Notable changes to the library per release, newest first. The **Unreleased**
 section collects what will ship next; it is stamped with the version and the
 date when a release is cut.
 
-Up to v0.78.0 the library was released together with the applications built
-beside it, from one changelog: the sections from v0.78.0 down are that
-changelog, its links pointed where the pages are now, so they tell of `impi`
-and `ward` too.
+Up to v0.79.0 the library lived in the repository of the applications built
+on it ([rsuchkov/impi-agent](https://github.com/rsuchkov/impi-agent)) and,
+up to v0.78.0, was released from one changelog with them: the sections from
+v0.78.0 down are that changelog, its links pointed where the pages are now,
+so they tell of `impi` and `ward` too.
 
 ## Unreleased
 
-_Nothing yet._
+- **The library has a repository of its own:
+  [impi-lab/crucible](https://github.com/impi-lab/crucible).** Its history
+  and its release tags came with it: every commit that touched the library,
+  with the tests, checks and pages that were kept beside it at the time.
+  Nothing in the package changes — no name, setting or behaviour.
+- **A tag publishes.** `scripts/release.sh` stamps the version, the lock and
+  this changelog and tags; a tag `vX.Y.Z` pushed to `main` runs the checks and
+  uploads `crucible-kit` to PyPI through trusted publishing
+  (`.github/workflows/publish.yml`). A pre-release is given whole
+  (`scripts/release.sh 0.80.0rc1`), for an application to prove the version
+  before it is cut.
+- **Every push is checked in GitHub Actions** (`.github/workflows/ci.yml`):
+  the lint, the suite, the store on MongoDB, PostgreSQL and MySQL, and the
+  wheel built and imported outside the checkout — the `make` targets a
+  developer runs.
+- **Links to the reference application's pages are absolute**, since they
+  are in another repository now; `SECURITY.md` says how to report a
+  vulnerability and what is in scope; the package's page on PyPI links here.
 
 ## v0.79.0 — 2026-12-29
 
@@ -91,7 +109,7 @@ _Nothing yet._
   server lists nothing, tools that wait for a review — the conversation has
   none of the server's tools and
   the model is told why in a line of the turn's instructions, so it says what
-  to do. See [mcp.md](../../docs/mcp.md#a-server-that-lists-its-tools-to-a-person).
+  to do. See [mcp.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/mcp.md#a-server-that-lists-its-tools-to-a-person).
 - **A tool nobody reviewed is shown to nobody, and the log says so.** A
   tool such a server lists a person that the snapshot lacks, or holds with
   another definition, is kept out of every prompt; the server's other tools
@@ -203,7 +221,7 @@ them — give `--add` to keep them.
   not refused there but absent. For an engine on a machine or VM of its own
   where people you do not trust can make an agent run code; the compose
   install's containers hold no capability and no sandbox starts in them, so
-  the mechanism there stays Landlock. The new [gvisor.md](../../docs/gvisor.md)
+  the mechanism there stays Landlock. The new [gvisor.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/gvisor.md)
   says what it adds, what it costs (on the one machine it was measured on,
   file operations and process starts several times slower and about 55 MB a
   sandbox), where it does not work and what was not tried: a whole turn with
@@ -370,7 +388,7 @@ for `impi`):
   system temp directory, and one agent talks to many people: a path was enough
   to send what another conversation left there. An agent or a skill that wrote
   to `/tmp` to send the file writes to `$AGENT_FILES_DIR` instead
-  ([docs/files.md](../../docs/files.md)). For an application on crucible:
+  ([docs/files.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/files.md)). For an application on crucible:
   `default_roots()` takes no `include_temp`, and `ChatFileService` takes
   `turns=` (a `SessionTurns`) in place of `places=`, plus `attachments_dir_of=`
   and `conversations=`, without which the attachment tree is not kept to the
@@ -435,7 +453,7 @@ for `impi`):
   the project runs for it. An agent that may
   write in the folder can change what it is told later, so turn it on for
   projects you trust
-  ([docs/creating-agents.md](../../docs/creating-agents.md#what-a-project-says-runtimeproject_instructions)).
+  ([docs/creating-agents.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/creating-agents.md#what-a-project-says-runtimeproject_instructions)).
   For an application on crucible: `AgentSpec`, `PiProfile` and `AcpProfile` take
   `project_instructions`, and `run_stateful(cwd=)`, given a resolved path, does
   the rest.
@@ -445,7 +463,7 @@ for `impi`):
 - On `pi`, a folder a client names (`cwd`, since v0.70.0) runs its own code: the
   extensions in its `.pi/` are trusted as the profile's are. Name only folders
   you trust to a client of `pi` agents
-  ([docs/security.md](../../docs/security.md#known-limits)).
+  ([docs/security.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/security.md#known-limits)).
 
 ## v0.73.0 — 2026-12-21
 
@@ -483,7 +501,7 @@ for `impi`):
   agent signs in on its own (`impi runtime login <agent>`, for an agent that
   answers its owner alone) or runs on a Gemini API key. The engine image has
   the program only when built with `WITH_ANTIGRAVITY=1`; `ANTIGRAVITY_BIN`
-  names another ([docs/runtime-notes.md](../../docs/runtime-notes.md#antigravity-acp)).
+  names another ([docs/runtime-notes.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/runtime-notes.md#antigravity-acp)).
 - `impi rebuild` builds the installed version's images again and restarts on
   them, for a build setting changed in `compose.env`.
 
@@ -3443,7 +3461,7 @@ for `impi`):
   commands. The map is per agent because every
   agent in a channel sees every reaction there. Slack apps need the
   `reactions:read` scope and the `reaction_added` event; Mattermost needs
-  nothing registered. See [commands.md](../../docs/commands.md#reactions-as-commands).
+  nothing registered. See [commands.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/commands.md#reactions-as-commands).
 - **Fixed: `impi update` left the agents' containers on the old release.**
   On podman-compose `up -d` recreates a container only when its service's
   definition changed, and a rebuilt image under the same tag changes nothing
@@ -3572,7 +3590,7 @@ for `impi`):
     person to do when it did not); its access log is off (aiohttp's would
     print the state and the code), and the page sends no referrer.
 - **People connect their own GitLab (or any OAuth 2.0) account in a direct
-  message, and an agent acts as them** (impi; [docs/connections.md](../../docs/connections.md)).
+  message, and an agent acts as them** (impi; [docs/connections.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/connections.md)).
   A provider is the `CONNECTION_*__<NAME>` family — `CLIENT_ID`,
   `CLIENT_SECRET`, `BASE_URL` for GitLab or `KIND=oauth2` with its endpoints,
   `SCOPE`, `API_URL`, `AGENTS` — beside `CONNECTIONS_KEYS` and
@@ -4389,7 +4407,7 @@ for `impi`):
   Said plainly, because it is the part that matters: this does NOT make a
   deployment stateless. Conversation memory belongs to the runtime, which keeps
   it as files, and no setting here reaches it — an agent whose volume is gone
-  still starts from nothing. See [docs/storage.md](../../docs/storage.md).
+  still starts from nothing. See [docs/storage.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/storage.md).
 
   Both backends answer the same test suite, including a claim raced by eight
   callers at once, because a scheduler that fires an occurrence twice is the
@@ -4567,7 +4585,7 @@ _Nothing yet._
   agent's identity sat in one directory any agent with `bash` could read. And
   session files, attachments and the working directory are one volume per agent.
 
-  What it costs is stated in [docs/agent-containers.md](../../docs/agent-containers.md)
+  What it costs is stated in [docs/agent-containers.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/agent-containers.md)
   rather than discovered: a container per agent; `compose.d/` overrides written
   for the engine no longer reach the agents; and creating an agent from chat now
   ends with `impi agent sync` on the host rather than an agent that starts
@@ -4626,7 +4644,7 @@ _Nothing yet._
   against accident, not a boundary: CDP is total control and an agent with
   `bash` can speak it directly. One browser serves every agent, so its tabs and
   cookies are shared deployment-wide. See
-  [docs/browsing.md](../../docs/browsing.md), which is explicit about all of it.
+  [docs/browsing.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/browsing.md), which is explicit about all of it.
 
   Chrome is deliberately not pinned. Google's repository carries exactly one
   version and a new stable lands about every four weeks, so a pin resolves for
@@ -4700,7 +4718,7 @@ _Nothing yet._
   Matching is by argument, not by text — a trailing `*` is the only wildcard,
   `python3` does not match `python`, and a rule of just `*` is refused because it
   would be `--approval never` wearing a rule's clothes. What a rule is worth is
-  written down in [docs/secrets.md](../../docs/secrets.md): it binds the model, because
+  written down in [docs/secrets.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/secrets.md): it binds the model, because
   `secret-exec` runs exactly what it declared; it does not bind anything else in
   the agent's container, and an agent that can write files can rewrite the script
   a rule allows.
@@ -4770,14 +4788,14 @@ _Nothing yet._
   Only a configured approver can answer, an agent has no way to list what
   exists, and every authorization refusal reads identically so the store cannot
   be mapped by guessing names. Off by default; the installer asks. See
-  [docs/secrets.md](../../docs/secrets.md), which is explicit about what this protects
+  [docs/secrets.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/secrets.md), which is explicit about what this protects
   against and what it does not.
 - **`impi ward …`** — `init`, `unlock`, `status`, `set`, `ls`, `rm`, `policy`,
   `grants`, `revoke`, `audit`, `cert`.
 - **Turning the secret store on in a deployment that already runs** takes a few
   steps in a fixed order: the broker's own settings before anything restarts, a
   chat account for it to post as, then the one-time `impi ward init`. They are
-  in [docs/secrets.md](../../docs/secrets.md#turning-it-on-in-a-deployment-that-already-runs).
+  in [docs/secrets.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/secrets.md#turning-it-on-in-a-deployment-that-already-runs).
   `impi update` now rebuilds the broker's image along with the engine's, so an
   update cannot leave the two on different releases.
 - **Every agent is told its own name.** `AGENT_NAME` is set in the environment of
@@ -4886,7 +4904,7 @@ _Nothing yet._
   chat (the agent has `schedule_task` and friends, and answers with the next few
   fire times so a misunderstanding surfaces immediately), from `/tasks`, or with
   `impi task list|show|runs|add|rm|pause|resume|run-now|status`. See
-  [docs/tasks.md](../../docs/tasks.md).
+  [docs/tasks.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/tasks.md).
 - **A run that doesn't happen says why.** Every occurrence leaves a row —
   `ok`, `missed`, `overlap`, `timeout`, `deadline`, `interrupted`, `no_agent` and
   the rest — with the reason in plain words, readable with `impi task runs`. If
@@ -4936,7 +4954,7 @@ _Nothing yet._
   picture the backend refuses would fail every later turn of that conversation,
   not just the one it arrived in. Limits and retention are configurable
   (`ATTACHMENT_MAX_MB`, `ATTACHMENT_RETENTION_DAYS`, `INLINE_IMAGE_MAX_MB`,
-  `ATTACHMENTS_ENABLED`); see [docs/files.md](../../docs/files.md).
+  `ATTACHMENTS_ENABLED`); see [docs/files.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/files.md).
 - **Agents can send files back.** The new `send_file` tool posts a file into the
   conversation the turn is running in — the chart it just drew, the document it
   assembled, a file it was sent earlier — with an optional caption. It reads

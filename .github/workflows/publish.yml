@@ -1,0 +1,36 @@
+# A tag vX.Y.Z publishes that version of crucible-kit to PyPI, after the
+# checks have passed on it. No token: PyPI trusts this workflow, in this
+# repository, in the `pypi` environment (trusted publishing).
+name: publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: The tag is the version the package says it is
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(uv version --short)
+          [ "$TAG" = "v$version" ] || { echo "tag $TAG, but pyproject.toml says $version" >&2; exit 1; }
+      - run: uv build
+      - run: uv publish

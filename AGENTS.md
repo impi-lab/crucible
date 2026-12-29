@@ -16,14 +16,22 @@ replaces any of them. It knows nothing about any application built on it.
 
 | Command | What it does |
 |---|---|
-| `make install` | `uv sync --all-extras --inexact` — the package with every extra, and the tools the checks need |
+| `make install` | `uv sync --all-extras` — the package with every extra, and the tools the checks need |
 | `make test` | the runtime extensions' `node --test` (needs Node 22.6+), then `uv run pytest -n auto --dist worksteal -q` — in parallel, a worker per core |
 | `make test-serial` | the same suite in one process with `-v`: for chasing a failure, or a test that fails only beside another |
 | `make test-mongo`, `make test-postgres`, `make test-mysql` | the store conformance suite against a real server in a throwaway container (podman or docker) |
 | `make lint` | ruff + import-linter (layer boundaries) + the text checks in `scripts/` + pyright |
+| `scripts/release.sh <major\|minor\|patch\|X.Y.Z[rcN]>` | stamp the version and the changelog, tag, push — the tag publishes ([Releasing](#releasing)) |
 
 Run `make lint` and `make test` before considering a change done; both must be
-green. A change to the store runs the three server suites too.
+green. A change to the store runs the three server suites too. A push runs all
+of them in GitHub Actions (`.github/workflows/ci.yml`: the same `make`
+targets), and a wheel built and imported outside the checkout.
+
+Three review commands live in `.claude/commands/`: `/arch-review` (the
+architecture rules below, applied to a change), `/docs-review` (do the docs
+and the changelog still say what the code does) and `/global-review` (the
+gate and both, with a security review, in parallel).
 
 ## Layout
 
@@ -33,7 +41,9 @@ green. A change to the store runs the three server suites too.
 - **`scripts/`** — the checks `make lint` runs beside ruff, import-linter and
   pyright.
 - **`docs/`** — the pages about the library itself.
-- **`CHANGELOG.md`**, **`LICENSE`** (MPL-2.0).
+- **`.github/workflows/`** — `ci.yml` (the checks) and `publish.yml` (a tag
+  to PyPI).
+- **`CHANGELOG.md`**, **`LICENSE`** (MPL-2.0), **`SECURITY.md`**.
 
 See [docs/architecture.md](docs/architecture.md) for the layers — don't
 duplicate architecture here.
@@ -213,6 +223,25 @@ it was handed:
   what was deferred. No verification either: test and lint counts describe the
   moment the commit was made, not the change, and they age badly in a log.
 - **No `Co-Authored-By` trailer**, and no other generated attribution.
+
+## Releasing
+
+The package is `crucible-kit` on PyPI; a tag `vX.Y.Z` on `main` publishes it.
+`scripts/release.sh` stamps `pyproject.toml`, the lock and the changelog,
+commits `release vX.Y.Z`, tags and pushes; the tag runs
+`.github/workflows/publish.yml`, which refuses a tag that is not the
+package's version, runs the checks and uploads through PyPI's trusted
+publishing — no token is kept anywhere.
+
+- **A release is proved in an application first.** There is no end-to-end
+  install here: publish a pre-release (`scripts/release.sh 0.80.0rc1` — it
+  leaves the changelog's `Unreleased` as it is), let the application take the
+  pin and pass its own checks and its end-to-end run, then cut the release
+  (`scripts/release.sh minor`).
+- **A published version is never replaced.** PyPI keeps a version's files for
+  good: what went out wrong is fixed by the next version, and a version that
+  must not be installed is yanked there.
+- **`/global-review` runs before a release is offered.**
 
 ## Requirements
 

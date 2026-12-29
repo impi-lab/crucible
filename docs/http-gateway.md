@@ -131,7 +131,7 @@ extensions run as the agent starts in it: name only folders you trust. A confine
 for a ws service).
 
 Files travel inline, base64, like on the ws gateway, and are handled like any
-other attachment ([files.md](../../../docs/files.md)): saved under the agent's files, named
+other attachment ([files.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/files.md)): saved under the agent's files, named
 by path in the prompt, and a **picture is also shown to the model directly**
 (up to `INLINE_IMAGE_MAX_MB` each, a few per message). A file over
 `ATTACHMENT_MAX_MB` is logged and skipped; undecodable base64 is a `422`. All
@@ -165,10 +165,10 @@ events, numbered per conversation instead of per turn
 | `tool.finished` | `callId`, `tool`, `ok` | it ended |
 | `tool.awaiting` | `callId`, `tool`, `caption` | the call waits on the person — its confirmation card is up (the `confirmation` event, status `awaiting_input`); say "waiting for you" on that step rather than letting it look slow. Over with the call's `tool.finished`: allowed and run (`ok`), or refused |
 | `plan` | `entries[{content, status, priority}]` | the model's plan as it stands now, whole — each `plan` replaces the one before; `status` is the runtime's word (`pending`, `in_progress`, `completed`), `priority` `high`, `medium`, `low` or `""`. Only from a runtime that keeps a plan for the model — none of the three does today (Claude Code's comes from `TodoWrite`, its task tools and `ExitPlanMode`, none of which the engine offers) |
-| `session_modes` | `current`, `available[{id, name, description}]` | the runtime's session modes, the one in effect and every one offered, in the runtime's own words — only for an agent with `runtime.session_control` on: at the first turn of a process, whenever they change, and when a caller sets the mode while the turn runs; each replaces the one before. A mode that does not ask takes the engine's gate away ([the cost](../../../docs/creating-agents.md#what-turning-it-on-costs)) |
+| `session_modes` | `current`, `available[{id, name, description}]` | the runtime's session modes, the one in effect and every one offered, in the runtime's own words — only for an agent with `runtime.session_control` on: at the first turn of a process, whenever they change, and when a caller sets the mode while the turn runs; each replaces the one before. A mode that does not ask takes the engine's gate away ([the cost](https://github.com/rsuchkov/impi-agent/blob/main/docs/creating-agents.md#what-turning-it-on-costs)) |
 | `runtime_commands` | `commands[{name, description, inputHint}]` | the runtime's own commands, whole, as it lists them — the same agents, the same moments; a message whose `text` starts with `/`, alone in its turn, runs one — except on the conversation's first turn, where it reaches the model as text with the history replayed |
 | `progress` | `text` | what the model said on its way to the next call ("Found the workflow, now listing transitions") — a step's heading, not the answer; the answer is the `message` after the last call |
-| `message` | `messageId`, `format: "markdown"`, `text` | the agent's answer, Markdown as written — a table or a chart block (markvis 2, [creating-agents.md](../../../docs/creating-agents.md) "Tables and charts") included, for the program to draw — more than one when a message joined the turn: the answer to what came before, then to what joined |
+| `message` | `messageId`, `format: "markdown"`, `text` | the agent's answer, Markdown as written — a table or a chart block (markvis 2, [creating-agents.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/creating-agents.md) "Tables and charts") included, for the program to draw — more than one when a message joined the turn: the answer to what came before, then to what joined |
 | `message.joined` | `clientMessageId` | your message was put to this running turn (`join_running_turns`) |
 | `message.read` | `clientMessageId` | the model read it; from here the turn answers it too |
 | `notice` | `code`, `text`, `owed` | the engine speaking (`owed: true` for a notice said while no turn ran, replayed at the start of this one): `timeout`, `busy`, `quota`, `credentials`, `context`, `model_unavailable`, `model_not_allowed` (the application entitled the conversation to a model the agent's profile does not list; nothing ran), `runtime_unavailable`, `agent_error`, `empty_answer`, `over_budget` (the turn spent more than its token budget and was stopped; what it did stands), `budget_spent` (the agent's or this person's budget for the day is spent: nothing ran, again after 00:00 UTC), `stalled` (the model stopped responding mid-turn and the turn was stopped), `truncated` (the answer hit the model's length limit: the `message` before it stops where the limit fell, or there was none), `stopped` (a person ended the turn; not a failure), `not_admitted` (the application did not let the turn run — a sign-in is wanted; such a notice may carry `link`, a URL for this caller alone, and `label`, the word for its button) — or a flag a tool left on the turn (`session_expired`, whatever the application defines), after the answer; `text` is a sentence for a person, `code` is for you |
@@ -304,7 +304,7 @@ for an agent whose profile says `runtime.session_control: true` (a `claude`
 `codex` or `antigravity` agent; off by default). **A mode that does not ask takes
 `runtime.confirm` and the engine's refusals away for that session — on
 `codex` its allowlist of built-ins for writes as well** — read [what turning
-it on costs](../../../docs/creating-agents.md#what-turning-it-on-costs) before offering
+it on costs](https://github.com/rsuchkov/impi-agent/blob/main/docs/creating-agents.md#what-turning-it-on-costs) before offering
 it. `200 {"current", "available": [{"id", "name",
 "description"}]}` — the modes as they stand after. The mode is remembered for
 the conversation and put back in a later process, until the conversation is
@@ -375,7 +375,7 @@ catch `Refusal` there if an error response needs your header too.
 The hub also carries four routes of the engine's own, `POST
 /v1/internal/turns`, `POST /v1/internal/clicks`, `POST
 /v1/internal/may-answer` and `POST /v1/internal/card-form`, under
-`REPLICA_TOKEN` (see [configuration.md](../../../docs/configuration.md), "Several engine
+`REPLICA_TOKEN` (see [configuration.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/configuration.md), "Several engine
 processes"): what one engine process hands another — a turn for a
 conversation the other owns, a click on a card the other posted (a change of
 the card's fields among them), the question whether a person may answer a

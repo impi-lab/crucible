@@ -10,7 +10,7 @@ is the way back for an answer that took longer than a call may.
 
 Who calls is a person. Every request carries a bearer token that a person
 signed in for and consented to — at one of the application's connection
-providers ([connections.md](../../../docs/connections.md)), any of them — and the turn runs
+providers ([connections.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/connections.md)), any of them — and the turn runs
 as that person: their memory, their entitlement, their connected accounts if
 the application's `owner_for` says so. The client speaks for the person; it
 is not them. A tool that needs their yes asks *them*, where the application
@@ -181,7 +181,7 @@ A request whose text starts with `/`, to an agent with
 `runtime.session_control` on, runs as the runtime's own command — the
 engine takes an MCP client's message for the person's, and an MCP client is
 usually a model, which may write one
-([creating-agents.md](../../../docs/creating-agents.md#what-turning-it-on-costs)).
+([creating-agents.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/creating-agents.md#what-turning-it-on-costs)).
 
 ## The two doors
 
@@ -219,7 +219,7 @@ A token's scopes are what the person let the client do:
 The grant window a card offers ("allow for a while") is the gateway's own
 ceiling: `TOOL_MAX_GRANT_S_BY_GATEWAY=mcp=0` offers none on cards an MCP turn
 raises and honours none opened elsewhere (`TOOL_MAX_GRANT_S_BY_GATEWAY` in
-[configuration.md](../../../docs/configuration.md)).
+[configuration.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/configuration.md)).
 
 ## Wiring (crucible)
 
@@ -298,4 +298,4 @@ keeps its journals in.
   elsewhere needs its exact address listed.
 - The person's answer to a card is relayed by the client to its own model;
   what the model does with the agent's words is the client's business
-  ([security.md](../../../docs/security.md#known-limits)).
+  ([security.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/security.md#known-limits)).

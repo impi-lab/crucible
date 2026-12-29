@@ -1,9 +1,9 @@
 .PHONY: install lint test test-serial extension-test test-mongo test-postgres test-mysql
 
-# --inexact: inside a workspace the environment is shared with the packages
-# beside this one, and an exact sync from here would take them out of it.
+# Every extra: the gateways' and the stores' libraries are imported by the
+# tests and read by pyright.
 install:
-	uv sync --all-extras --inexact
+	uv sync --all-extras
 
 # In parallel, one worker per core (pytest-xdist): a test that binds a server
 # asks the system for a port (port 0, then .port), so workers never collide —

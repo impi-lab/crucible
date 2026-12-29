@@ -93,7 +93,7 @@ process the model does not read, so arguments cannot carry one. A *result*
 could — `echo $TOKEN` after a granted reference is a legal command — and this
 widget is not a place a value may surface. The ledger, the tool-gate card and
 this panel all follow the same rule: what was asked, never what came back. See
-[secrets.md](../../../docs/secrets.md). (The one path a result takes out of a turn is a ws
+[secrets.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/secrets.md). (The one path a result takes out of a turn is a ws
 service's `tool_output` frames — a runtime's built-ins only, live, by the
 operator's setting — and it passes by the trace: see
 [ws-gateway.md](ws-gateway.md#protocol-2-following-turns-whole).)

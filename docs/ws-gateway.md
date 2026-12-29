@@ -109,7 +109,7 @@ reconnects without a `hello` speaks protocol 1.
 
 Replies arrive whenever the agent's turn finishes (seconds to minutes) — the
 `message` frame is fire-and-forget, correlate by `conversation_id`. Text is
-Markdown as-is — a table or a chart block (markvis 2, [creating-agents.md](../../../docs/creating-agents.md)
+Markdown as-is — a table or a chart block (markvis 2, [creating-agents.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/creating-agents.md)
 "Tables and charts") included; rendering is the service's business.
 
 A `notice` is the engine speaking, not the agent — a turn that failed or
@@ -134,12 +134,12 @@ process stays in a directory of the engine's, the agent is told the folder in
 its prompt, and its file tools take absolute paths); a confined process
 may write there. What the folder's `AGENTS.md` and `CLAUDE.md` say reaches the
 agent only with `runtime.project_instructions` on
-([creating-agents.md](../../../docs/creating-agents.md#what-a-project-says-runtimeproject_instructions)).
+([creating-agents.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/creating-agents.md#what-a-project-says-runtimeproject_instructions)).
 **On `pi` a folder can run code of its own**: the process starts in it trusting
 its files, so an extension in the folder's `.pi/extensions/`, or one its
 `.pi/settings.json` names, runs with the agent's rights, nobody asked. Give a
 service whose agents run on `pi` roots only over folders you trust
-([security.md](../../../docs/security.md#known-limits)). The operator decides which folders a service may name,
+([security.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/security.md#known-limits)). The operator decides which folders a service may name,
 with `WS_SERVICE_ROOTS__<NAME>`:
 
 - a service with no roots names none — `error` with code `cwd_not_allowed`;
@@ -327,7 +327,7 @@ default), the journal carries the runtime's session modes and its own
 commands, and the service may choose the mode. **A mode that does not ask
 takes `runtime.confirm` and the engine's refusals away for that session — on
 `codex` its allowlist of built-ins for writes as well** — read [what turning
-it on costs](../../../docs/creating-agents.md#what-turning-it-on-costs) before offering it.
+it on costs](https://github.com/rsuchkov/impi-agent/blob/main/docs/creating-agents.md#what-turning-it-on-costs) before offering it.
 
 ```jsonc
 // events, journaled and replayed on subscribe like any other
@@ -418,7 +418,7 @@ connection carries on.
   from the turn's events.
 - **Files.** Inline bytes are saved like any other attachment and named in the
   agent's prompt (pictures also go to the model directly) — see
-  [files.md](../../../docs/files.md). A file past `ATTACHMENT_MAX_MB` is skipped; undecodable
+  [files.md](https://github.com/rsuchkov/impi-agent/blob/main/docs/files.md). A file past `ATTACHMENT_MAX_MB` is skipped; undecodable
   base64 answers with an `error` frame and the message is not delivered. In the
   other direction, `send_file` produces a `file` frame (a `file` event on
   protocol 2); on protocol 1, like replies, it is buffered while the service
