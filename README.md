@@ -7,11 +7,10 @@ a subprocess runtime driver per runtime, typed tools, and interactivity
 (widgets/forms) — all built against neutral ports so an application can swap
 any concrete without touching the rest.
 
-crucible knows nothing about any specific application. The multi-agent app
-[`impi`](https://github.com/rsuchkov/impi-agent/tree/main/packages/impi) is the reference consumer: it composes crucible's pieces from
-its own settings into a running engine. [`ward`](https://github.com/rsuchkov/impi-agent/tree/main/packages/ward), the secret broker, is
-the second and much smaller one — a chat client, the approval primitive, a
-receiver and a store, and no runtime at all.
+crucible knows nothing about any specific application: it ships parts, not a
+running server. An application picks the ones it needs, adds its own tools and
+settings, and composes them in one place — [Composing it](#composing-it) shows
+the shape.
 
 ## Installing
 
@@ -30,8 +29,8 @@ both runtime drivers, the tools and the SQLite store. The rest are extras:
 `import crucible.gateways` loads no chat platform: an application that runs
 an agent on Slack without `crucible-kit[slack]` fails when that agent's gateway
 is built (`the slack gateway needs crucible-kit[slack]: pip install
-'crucible-kit[slack]' (…)`). `impi` and `ward` depend on
-`crucible-kit[slack,mattermost]`.
+'crucible-kit[slack]' (…)`). An application on both
+platforms depends on `crucible-kit[slack,mattermost]`.
 
 ## What's inside
 
@@ -129,7 +128,7 @@ the repository they live in. The rules, in plain terms:
 - **profile loading is runtime-agnostic** — it produces a neutral `AgentSpec`; the
   runtime maps that onto its own profile.
 
-## Composing it (how `impi` does it)
+## Composing it
 
 An application wires the concretes together in one place (its composition root).
 Sketch:
@@ -150,8 +149,8 @@ crucible also ships cohesive **wiring helpers** — `GatewayFactory`,
 `InteractionWiring`, `ToolWiring` — that assemble the common combinations from
 neutral config, so the app's composition root stays short. The app decides which
 concretes to build and how to gate each agent's tools. See
-[docs/building-an-app.md](https://github.com/impi-lab/crucible/blob/main/docs/building-an-app.md) for the pattern and a
-skeleton, and `impi/app.py` (`build_app`) for the full reference.
+[docs/building-an-app.md](https://github.com/impi-lab/crucible/blob/main/docs/building-an-app.md) for the pattern, a
+skeleton and notes from the field.
 
 ## Runtime-backend seam
 
@@ -159,7 +158,7 @@ Two drivers implement `AgentRuntime` (`crucible.runtimes.pi`,
 `crucible.runtimes.acp`). Which one runs an agent is the application's to say:
 a profile's `runtime.kind` reaches `AgentSpec.runtime`, and the composition
 root routes by it — one `SessionPool` shared by both, turns by the profile's
-type, memory questions by the agent (`impi/runtimes.py` is the reference).
+type, memory questions by the agent.
 The library knows the words only at its settings boundary (`config/runtime.py`); an
 app depends on the `AgentRuntime` port and names a driver in its root alone.
 
